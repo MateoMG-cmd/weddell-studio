@@ -4,7 +4,7 @@
 
 Weddell Studio es una app de escritorio para **Windows, macOS y Linux** que junta en un solo lugar:
 
-- **Texto a voz** con voz natural en 15 idiomas.
+- **Texto a voz** con voz natural en 15 idiomas y 13 voces de muestra de hombre y de mujer.
 - **Clonar voz** con 10 a 20 segundos de audio.
 - **Transcribir** audio o video a texto, con subtítulos `.srt`.
 - **Doblar video**: transcribe, traduce y vuelve a narrar en otro idioma, con la voz original o una clonada.
@@ -23,16 +23,16 @@ Descarga el instalador de tu sistema desde [Releases](../../releases/latest):
 
 | Sistema | Archivo |
 |---|---|
-| Windows 10 u 11 | `WeddellStudio-Setup-1.1.0.exe` |
-| Mac con chip Apple (M1 o más nuevo) | `WeddellStudio-1.1.0-Mac.zip` |
-| Ubuntu, Debian, Linux Mint, Pop!_OS y derivadas | `weddell-studio_1.1.0_amd64.deb` |
-| Cualquier otro Linux de 64 bits | `WeddellStudio-1.1.0-Linux.sh` |
+| Windows 10 u 11 | `WeddellStudio-Setup-1.2.0.exe` |
+| Mac con chip Apple (M1 o más nuevo) | `WeddellStudio-1.2.0-Mac.zip` |
+| Ubuntu, Debian, Linux Mint, Pop!_OS y derivadas | `weddell-studio_1.2.0_amd64.deb` |
+| Cualquier otro Linux de 64 bits | `WeddellStudio-1.2.0-Linux.sh` |
 
 Todos instalan lo mismo: Python 3.11, las librerías (unos 3 GB) y, si tienes tarjeta NVIDIA, el motor local de imágenes y video. Ninguno pide contraseña de administrador, salvo el `.deb`, que instala el acceso para todo el equipo.
 
 ### Windows
 
-1. Abre `WeddellStudio-Setup-1.1.0.exe`. Windows puede mostrar «Windows protegió tu PC» porque el instalador no tiene firma digital: da clic en **Más información** y luego en **Ejecutar de todas formas**.
+1. Abre `WeddellStudio-Setup-1.2.0.exe`. Windows puede mostrar «Windows protegió tu PC» porque el instalador no tiene firma digital: da clic en **Más información** y luego en **Ejecutar de todas formas**.
 2. Sigue los pasos. Al final se abre una ventana negra que instala Python y las librerías; tarda varios minutos.
 3. Abre **Weddell Studio** desde el icono del escritorio o del menú Inicio.
 
@@ -40,7 +40,7 @@ Se instala en `%LOCALAPPDATA%\Programs\WeddellStudio`.
 
 ### Mac
 
-1. Abre `WeddellStudio-1.1.0-Mac.zip`; aparece **Weddell Studio**. Arrástrala a **Aplicaciones**.
+1. Abre `WeddellStudio-1.2.0-Mac.zip`; aparece **Weddell Studio**. Arrástrala a **Aplicaciones**.
 2. Ábrela. Como la app no tiene firma de Apple, la primera vez macOS la bloquea: ve a **Ajustes del Sistema → Privacidad y seguridad**, baja hasta el aviso de Weddell Studio y da clic en **Abrir de todos modos**. En macOS 14 o anterior basta con clic derecho en la app → **Abrir**.
 3. La primera vez se abre la Terminal e instala todo. Al terminar, la app se abre sola. Las siguientes veces abre directo.
 
@@ -48,10 +48,10 @@ Se instala en `~/Library/Application Support/WeddellStudio`. Las Mac con procesa
 
 ### Linux
 
-**Ubuntu, Debian y derivadas:** abre `weddell-studio_1.1.0_amd64.deb` con doble clic (se abre el Centro de software) o instálalo con:
+**Ubuntu, Debian y derivadas:** abre `weddell-studio_1.2.0_amd64.deb` con doble clic (se abre el Centro de software) o instálalo con:
 
 ```bash
-sudo apt install ./weddell-studio_1.1.0_amd64.deb
+sudo apt install ./weddell-studio_1.2.0_amd64.deb
 ```
 
 Después abre **Weddell Studio** desde el menú de aplicaciones. La primera vez se abre una terminal que instala todo en tu usuario; al terminar, la app se abre sola.
@@ -59,7 +59,7 @@ Después abre **Weddell Studio** desde el menú de aplicaciones. La primera vez 
 **Otras distribuciones:** en la carpeta donde lo descargaste corre:
 
 ```bash
-bash WeddellStudio-1.1.0-Linux.sh
+bash WeddellStudio-1.2.0-Linux.sh
 ```
 
 O sin descargar nada antes:

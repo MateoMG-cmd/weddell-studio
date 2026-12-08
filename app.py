@@ -137,7 +137,52 @@ def trozos(texto, n=260):
     return salida
 
 
+# Voces de muestra de Resemble AI (las mismas de su demo de Chatterbox). No vienen en el
+# proyecto: se bajan la primera vez que eliges cada una y quedan en modelos/voces-muestra.
+_MUESTRAS_URL = "https://storage.googleapis.com/chatterbox-demo-samples/mtl_prompts/"
+VOCES_MUESTRA = {
+    "Valeria · mujer, español": "es_f1.flac",
+    "Emma · mujer, inglés": "en_f1.flac",
+    "Chloé · mujer, francés": "fr_f1.flac",
+    "Lena · mujer, alemán": "de_f1.flac",
+    "Ananya · mujer, hindi": "hi_f1.flac",
+    "Ji-woo · mujer, coreano": "ko_f.flac",
+    "Mei · mujer, chino": "zh_f2.flac",
+    "Tiago · hombre, portugués": "pt_m1.flac",
+    "Luca · hombre, italiano": "it_m1.flac",
+    "Dmitri · hombre, ruso": "ru_m.flac",
+    "Emre · hombre, turco": "tr_m.flac",
+    "Piotr · hombre, polaco": "pl_m.flac",
+    "Daan · hombre, neerlandés": "nl_m.flac",
+}
+MUESTRAS = BASE / "modelos" / "voces-muestra"
+
+
+def opciones_voz(primera):
+    """Lista para los menús de voz: la opción base, las voces clonadas y las de muestra."""
+    return [primera] + lista_voces() + list(VOCES_MUESTRA)
+
+
+def bajar_muestra(voz):
+    import urllib.request
+    MUESTRAS.mkdir(parents=True, exist_ok=True)
+    destino = MUESTRAS / VOCES_MUESTRA[voz]
+    if not destino.exists():
+        tmp = destino.with_suffix(".part")
+        try:
+            with urllib.request.urlopen(_MUESTRAS_URL + VOCES_MUESTRA[voz], timeout=60) as r:
+                tmp.write_bytes(r.read())
+            tmp.replace(destino)
+        except Exception as e:
+            tmp.unlink(missing_ok=True)
+            raise gr.Error(f"No se pudo descargar la voz «{voz}». Revisa tu conexión a internet "
+                           f"e inténtalo otra vez.") from e
+    return destino
+
+
 def ruta_voz(voz):
+    if voz in VOCES_MUESTRA:
+        return bajar_muestra(voz)
     p = VOCES / f"{voz}.wav"
     return p if p.exists() else None
 
@@ -254,10 +299,10 @@ def fn_clonar(audio, nombre, idioma, prueba, progress=gr.Progress()):
     y = y / max(1e-6, np.abs(y).max()) * 0.9
     sf.write(VOCES / f"{nombre}.wav", y, sr)
     ruta = fn_hablar(prueba or "Hola, esta es mi voz clonada.", idioma, nombre, 0.5, 0.5, progress)
-    voces = [DEFAULT_VOZ] + lista_voces()
+    voces = opciones_voz(DEFAULT_VOZ)
     msg = f"Voz «{nombre}» guardada ({len(y) / sr:.0f} s). Ya la puedes elegir en Texto a voz y en Doblar video."
     return (msg, ruta, gr.update(choices=voces, value=nombre),
-            gr.update(choices=[VOZ_ORIGINAL] + lista_voces()))
+            gr.update(choices=opciones_voz(VOZ_ORIGINAL)))
 
 
 @con_registro
@@ -717,6 +762,23 @@ footer{display:none!important}
 #wv-menu label.selected,#wv-menu label:has(input:checked){background:#1b1b21!important;color:#ece8e1!important}
 #wv-menu label.selected::after,#wv-menu label:has(input:checked)::after{content:"";position:absolute;left:-14px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:#5ee08a}
 #wv-menu label:nth-of-type(5),#wv-menu label:nth-of-type(7){margin-top:16px!important}
+#wv-lado{transition:min-width .25s ease,width .25s ease,padding .25s ease}
+#wv-plegar{position:relative!important;width:100%!important;min-width:0!important;min-height:40px;margin-top:8px!important;
+  justify-content:flex-start!important;padding:0 12px 0 43px!important;border-radius:9px!important;border:0!important;
+  background:transparent!important;box-shadow:none!important;color:#8f8e97!important;font-size:15px!important;font-weight:500!important}
+#wv-plegar::before{content:"";position:absolute;left:12px;top:50%;margin-top:-9.5px;width:19px;height:19px;background:currentColor;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M9 3v18'/%3E%3Cpath d='m16 15-3-3 3-3'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='3' width='18' height='18' rx='2'/%3E%3Cpath d='M9 3v18'/%3E%3Cpath d='m16 15-3-3 3-3'/%3E%3C/svg%3E") center/contain no-repeat}
+#wv-plegar:hover{background:#17171c!important;color:#ece8e1!important}
+.wv-plegado #wv-lado{min-width:72px!important;width:72px!important;max-width:72px!important;padding:22px 10px!important}
+.wv-plegado .wv-logo{padding:2px 8px 22px!important}
+.wv-plegado .wv-logo>div{display:none}
+.wv-plegado #wv-plegar{margin-top:auto!important;padding:0!important;font-size:0!important;justify-content:center!important}
+.wv-plegado #wv-plegar::before{left:50%;margin-left:-9.5px;transform:scaleX(-1)}
+.wv-plegado #wv-menu label{justify-content:center;padding:11px 0!important;font-size:0!important;gap:0}
+.wv-plegado #wv-menu label span{display:none!important}
+.wv-plegado #wv-menu label::after{left:-10px!important}
+.wv-plegado .wv-equipo{display:none}
 .wv-equipo{margin-top:auto;padding:12px;border:1px solid #1d1d23;border-radius:10px;font-size:12.5px;color:#8f8e97;line-height:1.4}
 .wv-equipo b{display:block;color:#5ee08a;font-weight:600;margin-bottom:2px}
 .wv-sec{margin:0 0 22px}
@@ -731,7 +793,7 @@ button.secondary{font-weight:600}
 .wv-nota p{margin:0}
 @media(max-width:820px){#wv-app{flex-direction:column!important}#wv-lado{position:static;height:auto;border-right:0;border-bottom:1px solid #1d1d23}
   #wv-menu .wrap{flex-direction:row!important;flex-wrap:wrap!important}#wv-menu label{width:auto}
-  #wv-menu label:nth-of-type(5),#wv-menu label:nth-of-type(7){margin-top:0!important}.wv-equipo{display:none}
+  #wv-menu label:nth-of-type(5),#wv-menu label:nth-of-type(7){margin-top:0!important}.wv-equipo{display:none}#wv-plegar{display:none!important}
   .gradio-container .row{flex-direction:column!important}.gradio-container .row>*{min-width:0!important;width:100%!important}}
 """ + "\n".join(_icono_css(n, t) for n, t in ICONOS.items())
 
@@ -745,6 +807,7 @@ with gr.Blocks(title="Weddell Studio", fill_height=True) as demo:
             menu = gr.Radio(SECCIONES, value=SECCIONES[0], show_label=False, container=False, elem_id="wv-menu")
             gr.HTML(f'<div class="wv-equipo"><b>{EQUIPO}</b>Voz y transcripción corren en esta '
                     f'computadora. Imágenes y videos: {DONDE[donde()].split(" (")[0].lower()}.</div>')
+            plegar = gr.Button("Ocultar menú", elem_id="wv-plegar", size="sm")
 
         with gr.Column(scale=1, elem_id="wv-main"):
             paneles = []
@@ -758,15 +821,18 @@ with gr.Blocks(title="Weddell Studio", fill_height=True) as demo:
                                              value="Hola, soy Weddell Studio. Escribe aquí lo que quieras que diga.")
                         with gr.Row():
                             t_idioma = gr.Dropdown(list(IDIOMAS), value="Español", label="Idioma")
-                            t_voz = gr.Dropdown([DEFAULT_VOZ] + lista_voces(), value=DEFAULT_VOZ, label="Voz")
+                            t_voz = gr.Dropdown(opciones_voz(DEFAULT_VOZ), value=DEFAULT_VOZ, label="Voz",
+                                                info="Tus voces clonadas y 13 voces de muestra")
                         with gr.Row():
                             t_emo = gr.Slider(0.25, 1.5, 0.5, step=0.05, label="Expresividad")
                             t_ritmo = gr.Slider(0.0, 1.0, 0.5, step=0.05, label="Ritmo")
                         t_btn = gr.Button("Generar voz", variant="primary")
                     with gr.Column(scale=2):
                         t_out = gr.Audio(label="Resultado", type="filepath", waveform_options=ONDA, interactive=False)
-                        gr.Markdown("En el procesador, 10 segundos de voz tardan de 2 a 3 minutos.",
-                                    elem_classes="wv-nota")
+                        gr.Markdown("En el procesador, 10 segundos de voz tardan de 2 a 3 minutos.\n\n"
+                                    "Las voces de muestra se descargan la primera vez que las eliges. Como "
+                                    "vienen de otros idiomas, en español pueden conservar algo de acento; "
+                                    "para un acento natural, clona una voz.", elem_classes="wv-nota")
 
             with gr.Column(elem_classes=['wv-panel']) as p:
                 paneles.append(p)
@@ -806,7 +872,7 @@ with gr.Blocks(title="Weddell Studio", fill_height=True) as demo:
                     with gr.Column(scale=2):
                         d_video = gr.Video(label="Video original")
                         d_idioma = gr.Dropdown(list(IDIOMAS), value="Inglés", label="Doblar al")
-                        d_voz = gr.Dropdown([VOZ_ORIGINAL] + lista_voces(), value=VOZ_ORIGINAL, label="Voz")
+                        d_voz = gr.Dropdown(opciones_voz(VOZ_ORIGINAL), value=VOZ_ORIGINAL, label="Voz")
                         d_modelo = gr.Dropdown(list(ASR_MODELOS), value=MODELO_ASR, label="Modelo de transcripción")
                         d_fondo = gr.Checkbox(False, label="Dejar el audio original bajito de fondo")
                         d_btn = gr.Button("Doblar video", variant="primary")
@@ -884,6 +950,24 @@ with gr.Blocks(title="Weddell Studio", fill_height=True) as demo:
                                     "**Traducción:** Argos Translate\n\n**Imagen:** FLUX.1 schnell\n\n"
                                     "**Video:** Wan 2.2", elem_classes="wv-nota")
 
+    plegar.click(None, None, None, js="""() => {
+        const app = document.getElementById('wv-app');
+        const p = !app.classList.contains('wv-plegado');
+        app.classList.toggle('wv-plegado', p);
+        const b = document.getElementById('wv-plegar');
+        b.title = b.ariaLabel = p ? 'Mostrar menú' : 'Ocultar menú';
+        b.textContent = p ? 'Mostrar menú' : 'Ocultar menú';
+        try { localStorage.setItem('wv-plegado', p ? '1' : '0'); } catch (e) {}
+    }""", show_progress="hidden")
+    demo.load(None, None, None, js="""() => {
+        let p = false;
+        try { p = localStorage.getItem('wv-plegado') === '1'; } catch (e) {}
+        const app = document.getElementById('wv-app');
+        if (app) app.classList.toggle('wv-plegado', p);
+        const b = document.getElementById('wv-plegar');
+        if (b) { b.title = b.ariaLabel = p ? 'Mostrar menú' : 'Ocultar menú'; b.textContent = p ? 'Mostrar menú' : 'Ocultar menú'; }
+        document.querySelectorAll('#wv-menu label').forEach(l => { l.title = l.textContent.trim(); });
+    }""")
     menu.change(None, menu, None, js="""(sec) => {
         const orden = %s;
         document.querySelectorAll('.wv-panel').forEach((p, k) => p.classList.toggle('activo', orden[k] === sec));
