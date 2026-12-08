@@ -58,7 +58,8 @@ if [ "$SO" = "Linux" ]; then
 fi
 
 bash ./instalar_gpu.sh
-bash ./crear_acceso.sh
+# Los paquetes .deb y la app de Mac ya traen su propio acceso
+[ -n "${WEDDELL_SIN_ACCESO:-}" ] || bash ./crear_acceso.sh
 
 echo
 if [ "$SO" = "Darwin" ]; then

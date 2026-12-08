@@ -19,29 +19,60 @@ La voz y la transcripción corren siempre en tu computadora. Las imágenes y los
 
 ## Descarga e instalación
 
-### En Windows, con el instalador (recomendado)
+Descarga el instalador de tu sistema desde [Releases](../../releases/latest):
 
-1. Descarga `WeddellStudio-Setup-1.0.0.exe` desde [Releases](../../releases/latest).
-2. Ábrelo. Windows puede mostrar «Windows protegió tu PC» porque el instalador no tiene firma digital: da clic en **Más información** y luego en **Ejecutar de todas formas**.
-3. Sigue los pasos. Al final se abre una ventana negra que instala Python y las librerías; descarga unos 3 GB y tarda varios minutos. Si tienes tarjeta NVIDIA, también instala el motor local de imágenes y video.
-4. Abre **Weddell Studio** desde el icono del escritorio o del menú Inicio.
+| Sistema | Archivo |
+|---|---|
+| Windows 10 u 11 | `WeddellStudio-Setup-1.1.0.exe` |
+| Mac con chip Apple (M1 o más nuevo) | `WeddellStudio-1.1.0-Mac.zip` |
+| Ubuntu, Debian, Linux Mint, Pop!_OS y derivadas | `weddell-studio_1.1.0_amd64.deb` |
+| Cualquier otro Linux de 64 bits | `WeddellStudio-1.1.0-Linux.sh` |
 
-No necesitas permisos de administrador: se instala en `%LOCALAPPDATA%\Programs\WeddellStudio`.
+Todos instalan lo mismo: Python 3.11, las librerías (unos 3 GB) y, si tienes tarjeta NVIDIA, el motor local de imágenes y video. Ninguno pide contraseña de administrador, salvo el `.deb`, que instala el acceso para todo el equipo.
 
-### En Mac o Linux
+### Windows
 
-Abre la Terminal y pega:
+1. Abre `WeddellStudio-Setup-1.1.0.exe`. Windows puede mostrar «Windows protegió tu PC» porque el instalador no tiene firma digital: da clic en **Más información** y luego en **Ejecutar de todas formas**.
+2. Sigue los pasos. Al final se abre una ventana negra que instala Python y las librerías; tarda varios minutos.
+3. Abre **Weddell Studio** desde el icono del escritorio o del menú Inicio.
+
+Se instala en `%LOCALAPPDATA%\Programs\WeddellStudio`.
+
+### Mac
+
+1. Abre `WeddellStudio-1.1.0-Mac.zip`; aparece **Weddell Studio**. Arrástrala a **Aplicaciones**.
+2. Ábrela. Como la app no tiene firma de Apple, la primera vez macOS la bloquea: ve a **Ajustes del Sistema → Privacidad y seguridad**, baja hasta el aviso de Weddell Studio y da clic en **Abrir de todos modos**. En macOS 14 o anterior basta con clic derecho en la app → **Abrir**.
+3. La primera vez se abre la Terminal e instala todo. Al terminar, la app se abre sola. Las siguientes veces abre directo.
+
+Se instala en `~/Library/Application Support/WeddellStudio`. Las Mac con procesador Intel no son compatibles, porque PyTorch ya no publica versiones para ellas.
+
+### Linux
+
+**Ubuntu, Debian y derivadas:** abre `weddell-studio_1.1.0_amd64.deb` con doble clic (se abre el Centro de software) o instálalo con:
+
+```bash
+sudo apt install ./weddell-studio_1.1.0_amd64.deb
+```
+
+Después abre **Weddell Studio** desde el menú de aplicaciones. La primera vez se abre una terminal que instala todo en tu usuario; al terminar, la app se abre sola.
+
+**Otras distribuciones:** en la carpeta donde lo descargaste corre:
+
+```bash
+bash WeddellStudio-1.1.0-Linux.sh
+```
+
+O sin descargar nada antes:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/MateoMG-cmd/weddell-studio/main/instalar.sh | bash
 ```
 
-El instalador baja el proyecto, instala [uv](https://github.com/astral-sh/uv) y Python 3.11, las librerías (unos 3 GB) y crea el acceso:
+Queda **Weddell Studio** en el menú de aplicaciones y en el escritorio. Se instala en `~/.local/share/weddell-studio`.
 
-- **Mac**: queda la app **Weddell Studio** en la carpeta *Aplicaciones* de tu usuario (`~/Applications`). Se instala en `~/Library/Application Support/WeddellStudio`.
-- **Linux**: queda **Weddell Studio** en el menú de aplicaciones y en el escritorio. Se instala en `~/.local/share/weddell-studio`. Si tienes tarjeta NVIDIA, también instala el motor local de imágenes y video.
+### Actualizar y desinstalar en Mac y Linux
 
-No pide contraseña de administrador. Para actualizar corre `bash actualizar.sh` en la carpeta de instalación, y para quitarla, `bash desinstalar.sh` (antes te ofrece respaldar tus voces y archivos).
+En la carpeta de instalación, `bash actualizar.sh` baja el código nuevo y actualiza las librerías, y `bash desinstalar.sh` quita la app (antes te ofrece respaldar tus voces y archivos). Si instalaste el `.deb`, quita también el acceso con `sudo apt remove weddell-studio`.
 
 ### Desde el código en Windows
 
@@ -128,7 +159,7 @@ Los modelos se descargan desde Hugging Face la primera vez que los usas y conser
 - **«Windows protegió tu PC»**: es por la falta de firma digital. Da clic en *Más información* → *Ejecutar de todas formas*.
 - **La voz tarda mucho**: sin tarjeta NVIDIA todo corre en el procesador. Es normal que 10 segundos de voz tarden 2 a 3 minutos.
 - **«Se acabó la GPU gratis de Hugging Face»**: pon tu token en Ajustes o intenta más tarde.
-- **Mac: «no se puede abrir porque es de un desarrollador no identificado»**: no debería salir con el acceso que crea el instalador; si sale, da clic derecho en la app → *Abrir*.
+- **Mac: «no se puede abrir porque Apple no puede comprobar…»**: es por la falta de firma de Apple. Ve a *Ajustes del Sistema → Privacidad y seguridad* → *Abrir de todos modos*.
 - **Linux: la ventana no abre**: la app usa Qt. En distribuciones mínimas instala las librerías de escritorio de tu sistema (por ejemplo `libxkbcommon-x11-0` y `libnss3` en Ubuntu) y vuelve a abrirla.
 - **Algo falla**: el detalle queda en `salidas/errores.txt`, `salidas/registro.txt` y, para el motor local, `salidas/motor.log`. Adjúntalos al abrir un [Issue](../../issues).
 
@@ -148,11 +179,12 @@ iniciar.sh             abre la app desde la terminal
 actualizar.sh          baja el código nuevo y actualiza
 desinstalar.sh         quita la app, con respaldo opcional de tus archivos
 instalador/            script de NSIS para el .exe
+empaquetar/            app de Mac, paquete .deb y script que arma todos los instaladores
 fuentes/               October Crow
 docs/                  capturas
 ```
 
-Para compilar el instalador: `makensis instalador/weddell-studio.nsi`. El archivo queda en `dist/`.
+Para armar los cuatro instaladores: `bash empaquetar/construir.sh` (en Linux, con `makensis`, `dpkg-deb` y `zip`). Quedan en `dist/`.
 
 ## Licencia
 
