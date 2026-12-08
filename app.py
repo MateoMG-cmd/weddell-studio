@@ -19,6 +19,8 @@ BASE = Path(__file__).resolve().parent
 os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")
 os.environ.setdefault("HF_HOME", str(BASE / "modelos"))
 os.environ.setdefault("ARGOS_PACKAGES_DIR", str(BASE / "modelos" / "argos"))
+# en Mac con chip Apple, lo que la GPU no sepa hacer pasa solo al procesador
+os.environ.setdefault("PYTORCH_ENABLE_MPS_FALLBACK", "1")
 
 import gradio as gr
 import imageio_ffmpeg
@@ -27,7 +29,12 @@ import numpy as np
 import soundfile as sf
 import torch
 
-DEV = "cuda" if torch.cuda.is_available() else "cpu"
+if torch.cuda.is_available():
+    DEV = "cuda"
+elif getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
+    DEV = "mps"  # Mac con chip Apple (M1 o más nuevo)
+else:
+    DEV = "cpu"
 GPU = torch.cuda.get_device_name(0) if DEV == "cuda" else None
 VOCES = BASE / "voces"
 SALIDAS = BASE / "salidas"
@@ -57,12 +64,20 @@ def tts_model():
             # sin pkg_resources la marca de agua no carga; se sigue sin ella
             perth.PerthImplicitWatermarker = perth.DummyWatermarker
         from chatterbox.mtl_tts import ChatterboxMultilingualTTS
-        _tts = ChatterboxMultilingualTTS.from_pretrained(device=DEV)
+        try:
+            _tts = ChatterboxMultilingualTTS.from_pretrained(device=DEV)
+        except Exception:
+            if DEV != "mps":
+                raise
+            traceback.print_exc()  # si la GPU de la Mac falla, la voz sigue en el procesador
+            _tts = ChatterboxMultilingualTTS.from_pretrained(device="cpu")
         _tts_default = _tts.conds
     return _tts
 
 
-def asr_model(size, device=DEV):
+def asr_model(size, device=None):
+    # faster-whisper solo usa tarjetas NVIDIA; en Mac y sin tarjeta va en el procesador
+    device = device or ("cuda" if DEV == "cuda" else "cpu")
     key = (size, device)
     if key not in _asr:
         from faster_whisper import WhisperModel
@@ -394,6 +409,7 @@ def token_hf():
 
 # --- motor local (solo con tarjeta NVIDIA) ---
 VRAM = round(torch.cuda.get_device_properties(0).total_memory / 2**30, 1) if DEV == "cuda" else 0.0
+INSTALADOR = "instalar.bat" if os.name == "nt" else "instalar.sh"
 PY_VISUAL = BASE / ".venv-visual" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
 DONDE = {"nube": "En la nube (Hugging Face)", "pc": "En esta PC (tu tarjeta)", "auto": "Automático"}
 
@@ -426,7 +442,7 @@ def usar_local(tipo):
     if puede_local(tipo):
         return True
     if modo == "pc":
-        falta = ("instala el motor local con instalar.bat" if not PY_VISUAL.exists() else
+        falta = (f"instala el motor local con {INSTALADOR}" if not PY_VISUAL.exists() else
                  f"tu tarjeta tiene {VRAM} GB y {'las imágenes piden 12' if tipo == 'imagen' else 'los videos piden 24'} GB")
         raise gr.Error(f"No se puede generar en esta PC: {falta}. Cambia a «Automático» en Ajustes.")
     return False
@@ -589,11 +605,13 @@ def fn_guardar_ajustes(tok, donde_txt):
 
 
 def estado_local():
+    if DEV == "mps":
+        return ("En Mac, la voz usa el chip de Apple, y las imágenes y los videos se hacen en la nube.")
     if DEV != "cuda":
         return ("Esta computadora no tiene tarjeta NVIDIA, así que imágenes y videos se hacen en la nube.")
     partes = [f"Tarjeta: {GPU} con {VRAM} GB."]
     if not PY_VISUAL.exists():
-        partes.append("El motor local no está instalado: corre instalar.bat para agregarlo.")
+        partes.append(f"El motor local no está instalado: corre {INSTALADOR} para agregarlo.")
     partes.append(f"Imágenes en esta PC: {'sí, FLUX ' + nivel_imagen() if nivel_imagen() else 'no, piden 12 GB'}.")
     partes.append(f"Videos en esta PC: {'sí, Wan 2.2 5B' if VRAM >= 23 else 'no, piden 24 GB'}.")
     partes.append("La primera vez se descargan los modelos: unos 20 GB para imágenes y 34 GB para videos.")
@@ -601,7 +619,8 @@ def estado_local():
 
 
 # ---------- interfaz ----------
-EQUIPO = f"GPU · {GPU} · {VRAM} GB" if GPU else "Procesador · sin GPU NVIDIA"
+EQUIPO = (f"GPU · {GPU} · {VRAM} GB" if GPU else
+          "Chip Apple · GPU integrada" if DEV == "mps" else "Procesador · sin GPU NVIDIA")
 SECCIONES = ["Texto a voz", "Clonar voz", "Transcribir", "Doblar video",
              "Crear imagen", "Crear video", "Mis archivos", "Ajustes"]
 DESCRIPCION = {

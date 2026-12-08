@@ -2,7 +2,7 @@
 
 **Voz, imagen y video con inteligencia artificial, en tu computadora. Gratis y de código abierto.**
 
-Weddell Studio es una app de escritorio para Windows que junta en un solo lugar:
+Weddell Studio es una app de escritorio para **Windows, macOS y Linux** que junta en un solo lugar:
 
 - **Texto a voz** con voz natural en 15 idiomas.
 - **Clonar voz** con 10 a 20 segundos de audio.
@@ -19,7 +19,7 @@ La voz y la transcripción corren siempre en tu computadora. Las imágenes y los
 
 ## Descarga e instalación
 
-### Con el instalador (recomendado)
+### En Windows, con el instalador (recomendado)
 
 1. Descarga `WeddellStudio-Setup-1.0.0.exe` desde [Releases](../../releases/latest).
 2. Ábrelo. Windows puede mostrar «Windows protegió tu PC» porque el instalador no tiene firma digital: da clic en **Más información** y luego en **Ejecutar de todas formas**.
@@ -28,7 +28,22 @@ La voz y la transcripción corren siempre en tu computadora. Las imágenes y los
 
 No necesitas permisos de administrador: se instala en `%LOCALAPPDATA%\Programs\WeddellStudio`.
 
-### Desde el código
+### En Mac o Linux
+
+Abre la Terminal y pega:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/MateoMG-cmd/weddell-studio/main/instalar.sh | bash
+```
+
+El instalador baja el proyecto, instala [uv](https://github.com/astral-sh/uv) y Python 3.11, las librerías (unos 3 GB) y crea el acceso:
+
+- **Mac**: queda la app **Weddell Studio** en la carpeta *Aplicaciones* de tu usuario (`~/Applications`). Se instala en `~/Library/Application Support/WeddellStudio`.
+- **Linux**: queda **Weddell Studio** en el menú de aplicaciones y en el escritorio. Se instala en `~/.local/share/weddell-studio`. Si tienes tarjeta NVIDIA, también instala el motor local de imágenes y video.
+
+No pide contraseña de administrador. Para actualizar corre `bash actualizar.sh` en la carpeta de instalación, y para quitarla, `bash desinstalar.sh` (antes te ofrece respaldar tus voces y archivos).
+
+### Desde el código en Windows
 
 ```bat
 git clone https://github.com/MateoMG-cmd/weddell-studio.git
@@ -42,13 +57,15 @@ instalar.bat
 
 | | Mínimo | Recomendado |
 |---|---|---|
-| Sistema | Windows 10 u 11 de 64 bits | Windows 11 |
+| Sistema | Windows 10 u 11 de 64 bits · macOS 12 o más nuevo con chip Apple (M1 o más) · Linux de 64 bits (x86_64) con escritorio | Windows 11, una Mac con M2 o más, o Linux con NVIDIA |
 | Memoria | 8 GB | 16 GB o más |
 | Disco | 10 GB libres | 60 GB si vas a generar imágenes y videos en tu tarjeta |
 | Tarjeta de video | No hace falta | NVIDIA con 12 GB o más |
 | Internet | Para instalar y la primera vez que usas cada función | |
 
 Sin tarjeta NVIDIA todo funciona, pero en el procesador: 10 segundos de voz tardan de 2 a 3 minutos. Con tarjeta tardan segundos.
+
+En Mac, la voz usa la GPU del chip Apple y la transcripción va en el procesador. Las Mac con procesador Intel no son compatibles, porque PyTorch ya no publica versiones para ellas.
 
 ## Qué se hace en tu computadora y qué en la nube
 
@@ -57,6 +74,7 @@ La app revisa tu tarjeta al abrir y lo muestra abajo del menú.
 | Memoria de video | Voz y transcripción | Imágenes (FLUX) | Videos (Wan 2.2) |
 |---|---|---|---|
 | Sin NVIDIA | Procesador | Nube | Nube |
+| Mac con chip Apple | Chip Apple (voz) y procesador (transcripción) | Nube | Nube |
 | Menos de 12 GB | Tarjeta | Nube | Nube |
 | 12 a 15 GB | Tarjeta | Tarjeta, FLUX comprimido Q5 | Nube |
 | 16 a 23 GB | Tarjeta | Tarjeta, FLUX comprimido Q8 | Nube |
@@ -110,7 +128,9 @@ Los modelos se descargan desde Hugging Face la primera vez que los usas y conser
 - **«Windows protegió tu PC»**: es por la falta de firma digital. Da clic en *Más información* → *Ejecutar de todas formas*.
 - **La voz tarda mucho**: sin tarjeta NVIDIA todo corre en el procesador. Es normal que 10 segundos de voz tarden 2 a 3 minutos.
 - **«Se acabó la GPU gratis de Hugging Face»**: pon tu token en Ajustes o intenta más tarde.
-- **Algo falla**: el detalle queda en `salidas\errores.txt`, `salidas\registro.txt` y, para el motor local, `salidas\motor.log`. Adjúntalos al abrir un [Issue](../../issues).
+- **Mac: «no se puede abrir porque es de un desarrollador no identificado»**: no debería salir con el acceso que crea el instalador; si sale, da clic derecho en la app → *Abrir*.
+- **Linux: la ventana no abre**: la app usa Qt. En distribuciones mínimas instala las librerías de escritorio de tu sistema (por ejemplo `libxkbcommon-x11-0` y `libnss3` en Ubuntu) y vuelve a abrirla.
+- **Algo falla**: el detalle queda en `salidas/errores.txt`, `salidas/registro.txt` y, para el motor local, `salidas/motor.log`. Adjúntalos al abrir un [Issue](../../issues).
 
 ## Estructura
 
@@ -118,9 +138,15 @@ Los modelos se descargan desde Hugging Face la primera vez que los usas y conser
 app.py                 interfaz y funciones (Gradio)
 WeddellStudio.pyw      ventana de escritorio (pywebview)
 motor_visual.py        motor local de imágenes y video (entorno aparte)
-instalar.bat           instalación completa
-instalar_gpu.bat       PyTorch para la tarjeta y motor local (solo con NVIDIA)
-actualizar.bat         actualiza librerías y accesos directos
+instalar.bat           instalación completa en Windows
+instalar_gpu.bat       PyTorch para la tarjeta y motor local (Windows, solo con NVIDIA)
+actualizar.bat         actualiza librerías y accesos directos (Windows)
+instalar.sh            instalación en Mac y Linux (también funciona con curl | bash)
+instalar_gpu.sh        PyTorch para la tarjeta y motor local (Linux, solo con NVIDIA)
+crear_acceso.sh        app en ~/Applications (Mac) o entrada en el menú (Linux)
+iniciar.sh             abre la app desde la terminal
+actualizar.sh          baja el código nuevo y actualiza
+desinstalar.sh         quita la app, con respaldo opcional de tus archivos
 instalador/            script de NSIS para el .exe
 fuentes/               October Crow
 docs/                  capturas

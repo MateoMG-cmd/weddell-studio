@@ -19,7 +19,7 @@ webview.settings["ALLOW_DOWNLOADS"] = True
 _FUENTE = base64.b64encode((BASE / "fuentes" / "october-crow.woff2").read_bytes()).decode()
 PORTADA = """<!DOCTYPE html><html><head><meta charset="utf-8"><style>
 @font-face{font-family:'October Crow';src:url(data:font/woff2;base64,""" + _FUENTE + """) format('woff2')}
-html,body{margin:0;height:100%;background:#0c0c0f;color:#ece8e1;font-family:'Segoe UI',system-ui,sans-serif}
+html,body{margin:0;height:100%;background:#0c0c0f;color:#ece8e1;font-family:'Segoe UI',-apple-system,system-ui,sans-serif}
 body{display:grid;place-items:center}
 .c{text-align:center}
 h1{font:400 72px/1 'October Crow','Bahnschrift',sans-serif;letter-spacing:.02em;margin:0;text-transform:uppercase}
@@ -34,7 +34,7 @@ p{color:#a09fa8;margin:14px 0 0}
 
 def error_html(msg):
     return PORTADA.split("<body>")[0] + f"""<body><div class="c"><h1>Weddell Studio</h1>
-<p>No se pudo abrir: {msg}</p><p>El detalle está en salidas\\registro.txt</p></div></body></html>"""
+<p>No se pudo abrir: {msg}</p><p>El detalle está en salidas/registro.txt</p></div></body></html>"""
 
 
 def arrancar(ventana):
@@ -49,5 +49,6 @@ def arrancar(ventana):
 
 ventana = webview.create_window("Weddell Studio", html=PORTADA, width=1320, height=900,
                                 min_size=(820, 620), background_color="#0c0c0f")
-webview.start(arrancar, ventana)
+# En Linux la ventana usa Qt (se instala con pywebview[qt])
+webview.start(arrancar, ventana, gui="qt" if sys.platform.startswith("linux") else None)
 os._exit(0)
