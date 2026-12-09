@@ -98,6 +98,16 @@ Sin tarjeta NVIDIA todo funciona, pero en el procesador: 10 segundos de voz tard
 
 En Mac, la voz usa la GPU del chip Apple y la transcripción va en el procesador. Las Mac con procesador Intel no son compatibles, porque PyTorch ya no publica versiones para ellas.
 
+## Motor de voz Qwen3 (opcional)
+
+Además de Chatterbox, la voz puede salir de [Qwen3-TTS 0.6B](https://github.com/QwenLM/Qwen3-TTS), que entona mejor y suena más natural, sobre todo en español. Habla 10 idiomas: español, inglés, portugués, francés, alemán, italiano, japonés, coreano, chino y ruso.
+
+- **Instalar:** en **Ajustes** da clic en **Instalar Qwen3**, o abre `instalar_qwen.bat` (Windows) o `./instalar_qwen.sh` (Mac y Linux). Va en un entorno aparte (`.venv-qwen`) y descarga unos 3 GB la primera vez.
+- **Usar:** en **Texto a voz**, elige **Qwen3 · más natural** en *Motor de voz* y una voz clonada o de muestra.
+- **Cómo copia la voz:** la primera vez que usas una voz, la app transcribe su audio de referencia y guarda el texto junto a ella (`voces/<nombre>.txt`). Con el audio y su texto, Qwen3 imita mejor el timbre y la forma de hablar.
+- **Velocidad:** en el procesador, 10 segundos de voz tardan cerca de 1 minuto y medio, más rápido que Chatterbox.
+- El doblaje de video sigue usando Chatterbox.
+
 ## Qué se hace en tu computadora y qué en la nube
 
 La app revisa tu tarjeta al abrir y lo muestra abajo del menú.
@@ -145,6 +155,7 @@ Sin cuenta, la GPU gratis se acaba rápido. Crea un token gratis en [huggingface
 | Función | Modelo | Licencia |
 |---|---|---|
 | Voz y clonación | [Chatterbox Multilingual](https://github.com/resemble-ai/chatterbox) | MIT |
+| Voz más natural (opcional) | [Qwen3-TTS 0.6B](https://github.com/QwenLM/Qwen3-TTS) | Apache 2.0 |
 | Transcripción | [faster-whisper](https://github.com/SYSTRAN/faster-whisper) | MIT |
 | Traducción | [Argos Translate](https://github.com/argosopentech/argos-translate) | MIT |
 | Imagen | [FLUX.1 schnell](https://huggingface.co/black-forest-labs/FLUX.1-schnell) y [versiones GGUF](https://huggingface.co/city96/FLUX.1-schnell-gguf) | Apache 2.0 |
@@ -161,6 +172,8 @@ Los modelos se descargan desde Hugging Face la primera vez que los usas y conser
 - **«Se acabó la GPU gratis de Hugging Face»**: pon tu token en Ajustes o intenta más tarde.
 - **Mac: «no se puede abrir porque Apple no puede comprobar…»**: es por la falta de firma de Apple. Ve a *Ajustes del Sistema → Privacidad y seguridad* → *Abrir de todos modos*.
 - **Linux: la ventana no abre**: la app usa Qt. En distribuciones mínimas instala las librerías de escritorio de tu sistema (por ejemplo `libxkbcommon-x11-0` y `libnss3` en Ubuntu) y vuelve a abrirla.
+- **Qwen3 no aparece o falla**: revisa que exista la carpeta `.venv-qwen` (si no, instálalo desde Ajustes). El detalle de sus errores queda en `salidas/qwen_errores.txt`.
+- **Una voz que copiaste a la carpeta `voces` no sale en el menú**: entra a otra sección y regresa; la lista se actualiza sola.
 - **Algo falla**: el detalle queda en `salidas/errores.txt`, `salidas/registro.txt` y, para el motor local, `salidas/motor.log`. Adjúntalos al abrir un [Issue](../../issues).
 
 ## Estructura
@@ -169,6 +182,9 @@ Los modelos se descargan desde Hugging Face la primera vez que los usas y conser
 app.py                 interfaz y funciones (Gradio)
 WeddellStudio.pyw      ventana de escritorio (pywebview)
 motor_visual.py        motor local de imágenes y video (entorno aparte)
+motor_qwen.py          motor de voz Qwen3 (entorno aparte, .venv-qwen)
+instalar_qwen.bat/.sh  instala el motor Qwen3
+tests/                 pruebas (pytest)
 instalar.bat           instalación completa en Windows
 instalar_gpu.bat       PyTorch para la tarjeta y motor local (Windows, solo con NVIDIA)
 actualizar.bat         actualiza librerías y accesos directos (Windows)

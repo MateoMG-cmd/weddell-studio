@@ -1,10 +1,12 @@
 """Weddell Studio: texto a voz, clonación de voz, transcripción y doblaje de video.
 Todo corre en esta computadora con modelos de código abierto:
   - Chatterbox Multilingual (Resemble AI, MIT): voz y clonación
+  - Qwen3-TTS 0.6B (Alibaba, Apache-2.0): voz más natural, opcional (motor_qwen.py)
   - faster-whisper (MIT): transcripción
   - Argos Translate (MIT): traducción para el doblaje
 """
 import functools
+import json
 import os
 import re
 import shutil
@@ -213,6 +215,91 @@ def sintetizar(model, texto, lang, emocion, ritmo):
     return w.squeeze(0).detach().cpu().numpy().astype(np.float32)
 
 
+# ---------- motor Qwen3-TTS ----------
+# Vive en su propio entorno (.venv-qwen) porque usa otras versiones de librerías que Chatterbox.
+# Se arranca una vez como proceso aparte y se le piden frases por líneas JSON (motor_qwen.py).
+CHATTERBOX = "Chatterbox"
+QWEN = "Qwen3 · más natural"
+MOTORES = [CHATTERBOX, QWEN]
+PY_QWEN = BASE / ".venv-qwen" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+QWEN_IDIOMAS = {"es": "Spanish", "en": "English", "pt": "Portuguese", "fr": "French", "de": "German",
+                "it": "Italian", "ja": "Japanese", "ko": "Korean", "zh": "Chinese", "ru": "Russian"}
+_qwen = None
+
+
+def qwen_instalado():
+    return PY_QWEN.exists()
+
+
+class ProcesoQwen:
+    def __init__(self):
+        self.err = open(SALIDAS / "qwen_errores.txt", "a", encoding="utf-8")
+        self.p = subprocess.Popen(
+            [str(PY_QWEN), str(BASE / "motor_qwen.py")], cwd=BASE, text=True, encoding="utf-8",
+            stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=self.err,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+
+    def vivo(self):
+        return self.p.poll() is None
+
+    def pedir(self, pedido, avance):
+        self.p.stdin.write(json.dumps(pedido, ensure_ascii=False) + "\n")
+        self.p.stdin.flush()
+        while True:
+            linea = self.p.stdout.readline()
+            if not linea:
+                raise gr.Error("El motor Qwen3 se cerró. El detalle quedó en salidas/qwen_errores.txt.")
+            try:
+                msg = json.loads(linea)
+            except ValueError:
+                continue
+            if "progreso" in msg:
+                avance(msg["progreso"], msg["total"])
+            elif msg.get("ok"):
+                return msg
+            else:
+                raise gr.Error("Qwen3: " + msg.get("error", "error desconocido"))
+
+
+def proceso_qwen():
+    global _qwen
+    if not qwen_instalado():
+        raise gr.Error("El motor Qwen3 no está instalado. Ve a Ajustes y da clic en «Instalar Qwen3».")
+    if _qwen is None or not _qwen.vivo():
+        _qwen = ProcesoQwen()
+    return _qwen
+
+
+def texto_de_referencia(ref):
+    """Qwen3 copia mejor la voz si sabe qué dice el audio de referencia: se transcribe una vez y se guarda."""
+    ref = Path(ref)
+    txt = ref.with_suffix(".txt")
+    if txt.exists() and txt.stat().st_mtime >= ref.stat().st_mtime:
+        return txt.read_text(encoding="utf-8").strip()
+    segs, _ = transcribir_segs(ref, None, "small")
+    texto = " ".join(s.text.strip() for s in segs).strip()
+    txt.write_text(texto, encoding="utf-8")
+    return texto
+
+
+def hablar_qwen(partes, lang, voz, progress):
+    if lang not in QWEN_IDIOMAS:
+        raise gr.Error("Qwen3 no habla ese idioma. Usa el motor Chatterbox, que tiene 15 idiomas.")
+    ref = ruta_voz(voz) if voz and voz not in (DEFAULT_VOZ, VOZ_ORIGINAL) else None
+    if not ref:
+        raise gr.Error("Qwen3 necesita una voz: elige una voz clonada o una de muestra.")
+    progress(0, desc="Leyendo la voz de referencia…")
+    ref_texto = texto_de_referencia(ref)
+    progress(0.05, desc="Cargando Qwen3 (la primera vez tarda unos minutos)…")
+    ruta = nombre_salida("voz", "wav")
+    with _lock:
+        proceso_qwen().pedir(
+            {"textos": partes, "idioma": QWEN_IDIOMAS[lang], "ref": str(ref), "ref_texto": ref_texto,
+             "salida": str(ruta)},
+            lambda i, n: progress(i / (n + 1), desc=f"Generando frase {i} de {n}"))
+    return str(ruta)
+
+
 def nombre_salida(prefijo, ext):
     return SALIDAS / f"{prefijo}_{time.strftime('%Y%m%d_%H%M%S')}.{ext}"
 
@@ -267,9 +354,11 @@ def con_registro(fn):
 
 # ---------- funciones de cada pestaña ----------
 @con_registro
-def fn_hablar(texto, idioma, voz, emocion, ritmo, progress=gr.Progress()):
+def fn_hablar(texto, idioma, voz, emocion, ritmo, motor=CHATTERBOX, progress=gr.Progress()):
     if not texto or not texto.strip():
         raise gr.Error("Escribe el texto que quieres escuchar.")
+    if motor == QWEN:
+        return hablar_qwen(trozos(texto), IDIOMAS[idioma], voz, progress)
     progress(0, desc="Cargando el modelo de voz (la primera vez se descarga)…")
     model = tts_model()
     partes = trozos(texto)
@@ -285,7 +374,7 @@ def fn_hablar(texto, idioma, voz, emocion, ritmo, progress=gr.Progress()):
 
 
 @con_registro
-def fn_clonar(audio, nombre, idioma, prueba, progress=gr.Progress()):
+def fn_clonar(audio, nombre, idioma, prueba, motor=CHATTERBOX, progress=gr.Progress()):
     if not audio:
         raise gr.Error("Sube o graba un audio de la voz que quieres clonar.")
     nombre = re.sub(r"[^\w\- ]", "", (nombre or "").strip())[:40]
@@ -298,7 +387,8 @@ def fn_clonar(audio, nombre, idioma, prueba, progress=gr.Progress()):
     y = y[: sr * 20]
     y = y / max(1e-6, np.abs(y).max()) * 0.9
     sf.write(VOCES / f"{nombre}.wav", y, sr)
-    ruta = fn_hablar(prueba or "Hola, esta es mi voz clonada.", idioma, nombre, 0.5, 0.5, progress)
+    (VOCES / f"{nombre}.txt").unlink(missing_ok=True)  # la transcripción de una voz anterior con ese nombre ya no sirve
+    ruta = fn_hablar(prueba or "Hola, esta es mi voz clonada.", idioma, nombre, 0.5, 0.5, motor, progress=progress)
     voces = opciones_voz(DEFAULT_VOZ)
     msg = f"Voz «{nombre}» guardada ({len(y) / sr:.0f} s). Ya la puedes elegir en Texto a voz y en Doblar video."
     return (msg, ruta, gr.update(choices=voces, value=nombre),
@@ -663,6 +753,30 @@ def estado_local():
     return "\n\n".join(partes)
 
 
+def fn_instalar_qwen():
+    if qwen_instalado():
+        return "Qwen3 ya está instalado. Elígelo en Texto a voz."
+    if os.name == "nt":
+        os.startfile(BASE / "instalar_qwen.bat")  # abre una ventana con el avance
+        return "Se abrió la ventana de instalación. Cuando diga «Listo», cierra y vuelve a abrir Weddell Studio."
+    log = open(SALIDAS / "qwen_instalacion.txt", "a", encoding="utf-8")
+    subprocess.Popen(["bash", str(BASE / "instalar_qwen.sh")], cwd=BASE, stdout=log, stderr=subprocess.STDOUT)
+    return ("Instalando en segundo plano; el avance queda en salidas/qwen_instalacion.txt. "
+            "Cuando termine, cierra y vuelve a abrir Weddell Studio.")
+
+
+def refrescar_voces(seccion):
+    if seccion not in ("Texto a voz", "Doblar video"):
+        return gr.update(), gr.update()
+    return gr.update(choices=opciones_voz(DEFAULT_VOZ)), gr.update(choices=opciones_voz(VOZ_ORIGINAL))
+
+
+MOTOR_INICIAL = QWEN if qwen_instalado() else CHATTERBOX
+NOTA_TIEMPO = ("Con tarjeta de video, cada frase sale en segundos." if DEV == "cuda" else
+               "En el procesador, 10 segundos de voz tardan cerca de 1 minuto y medio con Qwen3 "
+               "y de 2 a 3 minutos con Chatterbox.")
+
+
 # ---------- interfaz ----------
 EQUIPO = (f"GPU · {GPU} · {VRAM} GB" if GPU else
           "Chip Apple · GPU integrada" if DEV == "mps" else "Procesador · sin GPU NVIDIA")
@@ -823,13 +937,18 @@ with gr.Blocks(title="Weddell Studio", fill_height=True) as demo:
                             t_idioma = gr.Dropdown(list(IDIOMAS), value="Español", label="Idioma")
                             t_voz = gr.Dropdown(opciones_voz(DEFAULT_VOZ), value=DEFAULT_VOZ, label="Voz",
                                                 info="Tus voces clonadas y 13 voces de muestra")
+                        t_motor = gr.Radio(MOTORES, value=MOTOR_INICIAL, label="Motor de voz",
+                                           info="Qwen3 suena más natural en 10 idiomas. Chatterbox tiene 15 "
+                                                "idiomas y controles de expresividad y ritmo.")
                         with gr.Row():
-                            t_emo = gr.Slider(0.25, 1.5, 0.5, step=0.05, label="Expresividad")
-                            t_ritmo = gr.Slider(0.0, 1.0, 0.5, step=0.05, label="Ritmo")
+                            t_emo = gr.Slider(0.25, 1.5, 0.5, step=0.05, label="Expresividad",
+                                              visible=MOTOR_INICIAL == CHATTERBOX)
+                            t_ritmo = gr.Slider(0.0, 1.0, 0.5, step=0.05, label="Ritmo",
+                                                visible=MOTOR_INICIAL == CHATTERBOX)
                         t_btn = gr.Button("Generar voz", variant="primary")
                     with gr.Column(scale=2):
                         t_out = gr.Audio(label="Resultado", type="filepath", waveform_options=ONDA, interactive=False)
-                        gr.Markdown("En el procesador, 10 segundos de voz tardan de 2 a 3 minutos.\n\n"
+                        gr.Markdown(NOTA_TIEMPO + "\n\n"
                                     "Las voces de muestra se descargan la primera vez que las eliges. Como "
                                     "vienen de otros idiomas, en español pueden conservar algo de acento; "
                                     "para un acento natural, clona una voz.", elem_classes="wv-nota")
@@ -944,9 +1063,15 @@ with gr.Blocks(title="Weddell Studio", fill_height=True) as demo:
                                     elem_classes="wv-nota")
                         s_btn = gr.Button("Guardar", variant="primary")
                         s_msg = gr.Markdown()
+                        gr.Markdown("**Motor de voz Qwen3.** Suena más natural que Chatterbox, sobre todo en "
+                                    "español. Se instala aparte y descarga unos 3 GB la primera vez.",
+                                    elem_classes="wv-nota")
+                        q_btn = gr.Button("Qwen3 ya está instalado" if qwen_instalado() else "Instalar Qwen3",
+                                          variant="secondary", interactive=not qwen_instalado())
+                        q_msg = gr.Markdown()
                     with gr.Column(scale=2):
                         gr.Markdown(estado_local())
-                        gr.Markdown("**Voz:** Chatterbox Multilingual\n\n**Transcripción:** faster-whisper\n\n"
+                        gr.Markdown("**Voz:** Chatterbox Multilingual y Qwen3-TTS 0.6B\n\n**Transcripción:** faster-whisper\n\n"
                                     "**Traducción:** Argos Translate\n\n**Imagen:** FLUX.1 schnell\n\n"
                                     "**Video:** Wan 2.2", elem_classes="wv-nota")
 
@@ -973,8 +1098,14 @@ with gr.Blocks(title="Weddell Studio", fill_height=True) as demo:
         document.querySelectorAll('.wv-panel').forEach((p, k) => p.classList.toggle('activo', orden[k] === sec));
         window.scrollTo(0, 0);
     }""" % json.dumps(SECCIONES), show_progress="hidden")
-    t_btn.click(fn_hablar, [t_texto, t_idioma, t_voz, t_emo, t_ritmo], t_out)
-    c_btn.click(fn_clonar, [c_audio, c_nombre, c_idioma, c_prueba], [c_msg, c_out, t_voz, d_voz])
+    t_btn.click(fn_hablar, [t_texto, t_idioma, t_voz, t_emo, t_ritmo, t_motor], t_out)
+    t_motor.change(lambda m: (gr.update(visible=m == CHATTERBOX),) * 2, t_motor, [t_emo, t_ritmo],
+                   queue=False, show_progress="hidden")
+    c_btn.click(fn_clonar, [c_audio, c_nombre, c_idioma, c_prueba, t_motor], [c_msg, c_out, t_voz, d_voz])
+    q_btn.click(fn_instalar_qwen, None, q_msg)
+    # las voces que se agregan a la carpeta mientras la app está abierta aparecen sin reiniciar
+    menu.change(refrescar_voces, menu, [t_voz, d_voz], queue=False, show_progress="hidden")
+    demo.load(lambda: refrescar_voces("Texto a voz"), None, [t_voz, d_voz], queue=False, show_progress="hidden")
     r_btn.click(fn_transcribir, [r_file, r_idioma, r_modelo], [r_info, r_texto, r_files])
     d_btn.click(fn_doblar, [d_video, d_idioma, d_voz, d_fondo, d_modelo], [d_out, d_guion, d_files])
     i_btn.click(fn_imagen, [i_prompt, i_estilo, i_formato, i_pasos, i_semilla], [i_out, i_gal, i_ultima])
