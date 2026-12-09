@@ -22,8 +22,8 @@ EOF
   <key>CFBundleName</key><string>Weddell Studio</string>
   <key>CFBundleDisplayName</key><string>Weddell Studio</string>
   <key>CFBundleIdentifier</key><string>lat.weddell.studio</string>
-  <key>CFBundleVersion</key><string>1.3.0</string>
-  <key>CFBundleShortVersionString</key><string>1.3.0</string>
+  <key>CFBundleVersion</key><string>1.2.0</string>
+  <key>CFBundleShortVersionString</key><string>1.2.0</string>
   <key>CFBundleExecutable</key><string>WeddellStudio</string>
   <key>CFBundleIconFile</key><string>weddell-studio</string>
   <key>CFBundlePackageType</key><string>APPL</string>
