@@ -1,6 +1,7 @@
 # entornos e instalaciones locales
 .venv/
 .venv-visual/
+.venv-qwen/
 __pycache__/
 # modelos descargados (varios GB)
 modelos/
