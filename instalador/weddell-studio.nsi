@@ -3,7 +3,7 @@ Unicode true
 !include "MUI2.nsh"
 
 !define NOMBRE "Weddell Studio"
-!define VERSION "1.3.0"
+!define VERSION "1.2.0"
 Name "${NOMBRE}"
 OutFile "../dist/WeddellStudio-Setup-${VERSION}.exe"
 InstallDir "$LOCALAPPDATA\Programs\WeddellStudio"
