@@ -8,6 +8,7 @@ export const estado = {
   trabajos: new Map(),
   voces: [],
   archivos: [],
+  novedad: null, // versión más nueva de la app: { version, enlace }
   ajustes: { donde_visual: "auto", token_hf: "", tema: "sistema", bienvenida_vista: true },
 };
 
@@ -30,6 +31,12 @@ export async function refrescar(...que) {
   };
   await Promise.all(que.map((q) => fuentes[q]()));
   emitir();
+}
+
+export async function buscarVersion() {
+  estado.novedad = await invocar("buscar_version");
+  emitir();
+  return estado.novedad;
 }
 
 const vivo = (t) => t.estado === "en_marcha" || t.estado === "en_cola";

@@ -38,6 +38,8 @@ pub struct Ajustes {
     pub bienvenida_vista: bool,
     /// La barra lateral se muestra solo con iconos.
     pub lateral_plegado: bool,
+    /// No preguntar al abrir si hay una versión nueva de la app.
+    pub sin_avisos_version: bool,
     /// Modelo que el usuario eligió en cada apartado.
     pub elegidos: BTreeMap<Apartado, String>,
 }
@@ -51,6 +53,7 @@ impl fmt::Debug for Ajustes {
             .field("tema", &self.tema)
             .field("bienvenida_vista", &self.bienvenida_vista)
             .field("lateral_plegado", &self.lateral_plegado)
+            .field("sin_avisos_version", &self.sin_avisos_version)
             .field("elegidos", &self.elegidos)
             .finish()
     }

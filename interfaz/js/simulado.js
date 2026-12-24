@@ -136,7 +136,7 @@ const voces = [
   { id: "alex", nombre: "Alex", idioma: "es", origen: "modelo", modelo_id: "kokoro" },
   { id: "claudia", nombre: "Claudia", idioma: "es", origen: "modelo", modelo_id: "piper-es" },
 ];
-let ajustesActuales = { donde_visual: "auto", token_hf: "", tema: "sistema", bienvenida_vista: false, lateral_plegado: false };
+let ajustesActuales = { donde_visual: "auto", token_hf: "", tema: "sistema", bienvenida_vista: false, lateral_plegado: false, sin_avisos_version: false };
 
 // ---------- trabajos ----------
 const trabajos = [];
@@ -262,6 +262,10 @@ const COMANDOS = {
   abrir_archivo() { throw "Con datos de ejemplo no se abren archivos."; },
   mostrar_en_carpeta() { throw "Con datos de ejemplo no hay carpeta que mostrar."; },
   borrar_archivo({ ruta }) { archivos.splice(archivos.findIndex((a) => a.ruta === ruta), 1); },
+  buscar_version() {
+    const v = new URLSearchParams(location.search).get("version");
+    return v ? { version: v, enlace: `https://github.com/MateoMG-cmd/weddell-rustudio/releases/tag/v${v}` } : null;
+  },
   abrir_enlace({ url }) { window.open(url, "_blank", "noopener"); },
   ajustes: () => ajustesActuales,
   guardar_ajustes({ ajustes }) { ajustesActuales = { ...ajustes }; },

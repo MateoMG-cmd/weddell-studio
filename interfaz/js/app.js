@@ -1,6 +1,6 @@
-import { el, vaciar, texto, boton, barra, ponerBarra, intentar, etiquetaBeta } from "./componentes.js";
+import { el, vaciar, texto, boton, barra, ponerBarra, intentar, aviso, etiquetaBeta } from "./componentes.js";
 import { icono, logo } from "./iconos.js";
-import { estado, suscribir, iniciar, trabajosVivos, emitir, modeloEnUso } from "./estado.js";
+import { estado, suscribir, iniciar, trabajosVivos, emitir, modeloEnUso, buscarVersion } from "./estado.js";
 import { invocar, simulado } from "./puente.js";
 import { porciento, ES_MAC } from "./formato.js";
 import inicio from "./paginas/inicio.js";
@@ -97,6 +97,33 @@ function conEtiqueta(n) {
   n.addEventListener("pointerleave", ocultarEtiqueta);
   n.addEventListener("blur", ocultarEtiqueta);
   return n;
+}
+
+// ---------- versión nueva ----------
+let novedad = null;
+function pintarNovedad() {
+  const n = estado.novedad;
+  if (n?.version === novedad?.dataset.version) return;
+  novedad?.remove();
+  novedad = null;
+  if (!n) return;
+  novedad = conEtiqueta(el("button", {
+    type: "button", class: "nav-enlace novedad", "data-version": n.version, "data-etiqueta": `Descargar la versión ${n.version}`,
+    onclick: () => intentar(() => invocar("abrir_enlace", { url: n.enlace })),
+  }, icono("descargar"), el("span", {}, el("b", { text: "Nueva versión" }), el("small", { text: `Descargar la ${n.version}` }))));
+  lateral.insertBefore(novedad, lateral.querySelector(".lateral-pie"));
+}
+
+// Al abrir y una vez al día si se queda abierta. Sin internet no molesta.
+function vigilarVersion() {
+  const mirar = async () => {
+    if (estado.ajustes.sin_avisos_version) return;
+    const antes = estado.novedad?.version;
+    const n = await buscarVersion().catch(() => null);
+    if (n && n.version !== antes) aviso(`Ya está disponible Weddell Rustudio ${n.version}.`);
+  };
+  mirar();
+  setInterval(mirar, 24 * 3600 * 1000);
 }
 
 // ---------- navegación ----------
@@ -226,10 +253,11 @@ suscribir(() => {
     return;
   }
   if (!estado.listo) return;
-  if (!montado) { montado = true; vaciar(contenido); plegadoElegido = Boolean(estado.ajustes.lateral_plegado); aplicarLateral(); }
+  if (!montado) { montado = true; vaciar(contenido); plegadoElegido = Boolean(estado.ajustes.lateral_plegado); aplicarLateral(); vigilarVersion(); }
   navegar(false);
   pintarActividad();
   marcarBeta();
+  pintarNovedad();
   anunciar();
 });
 

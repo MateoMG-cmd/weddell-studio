@@ -60,7 +60,7 @@ Las versiones de Mac y Linux son experimentales: todavía no se han probado en e
 
 ## Privacidad
 
-Lo que haces en tu equipo se queda en tu equipo, y la app no envía estadísticas de uso. Solo si eliges **En la nube** al crear imágenes o videos, tu descripción y tu imagen se envían a Hugging Face. Tu token, si pones uno, se guarda en tu computadora.
+Lo que haces en tu equipo se queda en tu equipo, y la app no envía estadísticas de uso. Al abrirse pregunta a GitHub si hay una versión nueva, sin enviar datos tuyos; puedes apagarlo en **Ajustes**. Solo si eliges **En la nube** al crear imágenes o videos, tu descripción y tu imagen se envían a Hugging Face. Tu token, si pones uno, se guarda en tu computadora.
 
 ## Uso responsable
 

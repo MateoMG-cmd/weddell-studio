@@ -8,6 +8,7 @@ pub mod equipo;
 mod error;
 pub mod medios;
 pub mod motores;
+pub mod novedades;
 pub mod nube;
 pub mod propias;
 pub mod recomendador;

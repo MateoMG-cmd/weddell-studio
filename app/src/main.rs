@@ -73,6 +73,7 @@ fn main() {
             comandos::abrir_enlace,
             comandos::ajustes,
             comandos::guardar_ajustes,
+            comandos::buscar_version,
             comandos::carpeta_datos,
             comandos::abrir_carpeta_datos,
         ])

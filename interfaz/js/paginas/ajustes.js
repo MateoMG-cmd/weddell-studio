@@ -1,5 +1,5 @@
 import { el, texto, boton, segmentos, cabecera, intentar, aviso } from "../componentes.js";
-import { estado, refrescar } from "../estado.js";
+import { estado, refrescar, buscarVersion } from "../estado.js";
 import { invocar, version } from "../puente.js";
 
 export default function ajustes() {
@@ -31,7 +31,31 @@ export default function ajustes() {
   const acerca = el("p");
   version().then((v) => texto(acerca, `Weddell Rustudio ${v}`));
 
-  const bloque = (titulo, ...hijos) => el("section", { class: "ajuste" }, el("h2", { text: titulo }), ...hijos);
+  const avisar = el("input", { type: "checkbox", onchange: () => guardar({ sin_avisos_version: !avisar.checked }) });
+  const novedad = el("p", { class: "ayuda", role: "status" });
+  const descargar = boton("Descargar", { icono: "descargar", clase: "primario", onclick: () => intentar(() => invocar("abrir_enlace", { url: estado.novedad.enlace })) });
+  let alDia = false;
+  const buscar = boton("Buscar una versión nueva", {
+    onclick: async () => {
+      buscar.disabled = true;
+      alDia = false;
+      texto(novedad, "Buscando…");
+      const r = await intentar(buscarVersion);
+      buscar.disabled = false;
+      alDia = r === null;
+      pintarVersion();
+    },
+  });
+  function pintarVersion() {
+    if (buscar.disabled) return;
+    const n = estado.novedad;
+    texto(novedad, n ? `Ya está disponible la ${n.version}. Al descargarla se abre su página en el navegador.` : alDia ? "Tienes la versión más reciente." : "");
+    novedad.hidden = !novedad.textContent;
+    descargar.hidden = !n;
+  }
+
+  const bloque =
+ (titulo, ...hijos) => el("section", { class: "ajuste" }, el("h2", { text: titulo }), ...hijos);
   const nodo = el("div", { class: "pagina ajustes" },
     cabecera("Ajustes", "Cómo trabaja el estudio en este equipo."),
     bloque("Imágenes y videos", el("p", { class: "ayuda", text: "En automático se crea en tu equipo; nada sale de él salvo que elijas «En la nube» en la pantalla. En la nube, la descripción y la imagen se envían a Hugging Face." }), donde),
@@ -44,13 +68,18 @@ export default function ajustes() {
       el("p", { class: "ayuda", text: "Aquí se guardan las IA, las voces y lo que creas:" }),
       datos,
       el("div", { class: "acciones" }, abrirDatos, carpeta)),
-    bloque("Acerca de", acerca, el("p", { class: "ayuda", text: "Estudio de voz, imagen y video. No envía telemetría. Cada IA tiene su propia licencia; revísala en la Biblioteca." })));
+    bloque("Acerca de", acerca, novedad,
+      el("div", { class: "acciones" }, descargar, buscar),
+      el("label", { class: "casilla interruptor" }, avisar, el("span", { text: "Avisarme cuando haya una versión nueva" })),
+      el("p", { class: "ayuda", text: "Estudio de voz, imagen y video. No envía telemetría; para avisarte solo pregunta a GitHub cuál es la última versión. Cada IA tiene su propia licencia; revísala en la Biblioteca." })));
 
   return {
     nodo,
     actualizar() {
       donde.fijar(estado.ajustes.donde_visual);
       tema.fijar(estado.ajustes.tema);
+      avisar.checked = !estado.ajustes.sin_avisos_version;
+      pintarVersion();
       carpeta.disabled = !estado.archivos.length;
     },
   };

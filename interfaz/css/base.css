@@ -124,6 +124,13 @@ input, textarea { caret-color: var(--acento); }
 .nav-separa { height: 1px; background: var(--borde); margin: 10px 12px; flex: none; }
 .lateral-pie { margin-top: auto; padding: 12px 12px 0; font-size: .8rem; color: var(--texto-2); white-space: nowrap; }
 
+button.novedad { margin-top: auto; border: 0; background: var(--seleccion); color: var(--texto); text-align: left; cursor: pointer; }
+button.novedad:hover { background: var(--superficie); }
+.novedad .icono { color: var(--acento); }
+.novedad b, .novedad small { display: block; line-height: 1.3; }
+.novedad small { font-size: .8rem; color: var(--texto-2); }
+.novedad + .lateral-pie { margin-top: 0; }
+
 .plegado .lateral { padding-inline: 10px; }
 .plegado .lateral-cabeza { flex-direction: column; gap: 10px; }
 .plegado .marca { justify-content: center; padding: 0; flex: none; }

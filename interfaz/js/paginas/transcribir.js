@@ -28,7 +28,7 @@ export default function transcribir() {
       return caja;
     });
     const cerrar = () => { panel.olvidar(); panel.pintar(t); panel.querySelector(".corregir")?.focus(); };
-    const guardar = boton("Guardar cambios", { clase: "principal", onclick: async () => {
+    const guardar = boton("Guardar cambios", { clase: "primario", onclick: async () => {
       guardar.disabled = true;
       const r = await intentar(() => invocar("corregir_transcripcion", { ruta, segmentos: segmentos.map((s, i) => ({ ...s, texto: cajas[i].value })) }));
       guardar.disabled = false;

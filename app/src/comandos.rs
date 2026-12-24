@@ -12,6 +12,7 @@ use weddell_nucleo::archivos::{self as creaciones, ArchivoUsuario};
 use weddell_nucleo::catalogo::{Apartado, Catalogo, Modelo};
 use weddell_nucleo::descargas::{self, Descargador};
 use weddell_nucleo::equipo::{self, Equipo};
+use weddell_nucleo::novedades::{self, Novedad};
 use weddell_nucleo::propias::{self, Hf, Propuesta, RepoHf};
 use weddell_nucleo::recomendador::{self, Evaluacion};
 use weddell_nucleo::rutas::Rutas;
@@ -436,6 +437,13 @@ pub fn guardar_ajustes(estado: State<'_, Estado>, ajustes: Ajustes) -> Respuesta
     let elegidos = std::mem::take(&mut actuales.elegidos);
     *actuales = Ajustes { elegidos, ..ajustes };
     actuales.guardar(&estado.rutas.ajustes()).map_err(error)
+}
+
+#[tauri::command]
+pub async fn buscar_version(app: tauri::AppHandle) -> Respuesta<Option<Novedad>> {
+    novedades::buscar(&app.package_info().version.to_string())
+        .await
+        .map_err(error)
 }
 
 #[tauri::command]

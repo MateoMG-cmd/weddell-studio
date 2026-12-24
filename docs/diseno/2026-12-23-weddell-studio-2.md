@@ -77,7 +77,7 @@ doblar({video, idioma, voz|null, conservar_fondo, modelo_id?}) · crear_imagen({
 crear_video({imagen|null, texto, segundos, pasos?, donde, modelo_id?})      todos -> trabajo_id
 trabajos() · cancelar(id) · voces() -> [{id, nombre, idioma, origen:"modelo|clonada", modelo_id?}] · guardar_voz({nombre, audio, texto_ref, idioma, consentimiento}) · borrar_voz(id)
 archivos() -> [{ruta, nombre, tipo, bytes, fecha}] · abrir_archivo(ruta) · mostrar_en_carpeta(ruta) · borrar_archivo(ruta) · abrir_enlace(url)
-ajustes() · guardar_ajustes(ajustes:{donde_visual:"auto|pc|nube", token_hf, tema:"sistema|claro|oscuro", bienvenida_vista, lateral_plegado})
+ajustes() · guardar_ajustes(ajustes:{donde_visual:"auto|pc|nube", token_hf, tema:"sistema|claro|oscuro", bienvenida_vista, lateral_plegado, sin_avisos_version}) · buscar_version() -> {version, enlace}|null
 carpeta_datos() -> ruta · abrir_carpeta_datos()
 ```
 Evento `trabajo` con el `Trabajo` completo en cada cambio (máximo 10 por segundo). Los errores son textos listos para mostrar.
