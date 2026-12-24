@@ -1,0 +1,10 @@
+torch==2.6.0
+torchaudio==2.6.0
+chatterbox-tts==0.1.7
+faster-whisper==1.2.1
+argostranslate==1.11.0
+gradio==6.8.0
+imageio-ffmpeg==0.8.2
+soundfile
+pywebview
+setuptools<81
