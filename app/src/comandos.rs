@@ -293,6 +293,15 @@ pub fn transcribir(estado: State<'_, Estado>, peticion: texto::Peticion) -> Stri
     })
 }
 
+#[tauri::command(async)]
+pub fn corregir_transcripcion(
+    estado: State<'_, Estado>,
+    ruta: PathBuf,
+    segmentos: Vec<texto::Segmento>,
+) -> Respuesta<texto::Corregida> {
+    texto::corregir(&estado.rutas, &ruta, segmentos).map_err(error)
+}
+
 #[tauri::command]
 pub fn doblar(estado: State<'_, Estado>, peticion: doblar::Peticion) -> String {
     let nombre = titulo("Doblar", &nombre_de(&peticion.video));

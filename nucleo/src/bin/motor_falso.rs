@@ -13,7 +13,14 @@ fn valor<'a>(args: &'a [String], nombre: &str) -> Option<&'a str> {
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let mut args: Vec<String> = std::env::args().skip(1).collect();
+    // Como whisper-cli: un solo argumento `@archivo` trae los demás, uno por línea.
+    if let [uno] = args.as_slice() {
+        if let Some(archivo) = uno.strip_prefix('@') {
+            let texto = std::fs::read_to_string(archivo).unwrap();
+            args = texto.lines().map(String::from).collect();
+        }
+    }
     let tiene = |n: &str| args.iter().any(|a| a == n);
     if tiene("--voz") {
         voz();
@@ -47,6 +54,10 @@ fn transcribir(args: &[String]) {
     let json = r#"{"result":{"language":"es"},"transcription":[
         {"offsets":{"from":0,"to":1000},"text":" Buenos días."},
         {"offsets":{"from":1500,"to":2500},"text":" ¿Qué tal?"}]}"#;
+    let json = match valor(args, "--prompt") {
+        Some(p) => json.replace("Buenos días", &format!("Buenos días, {p}")),
+        None => json.to_string(),
+    };
     std::fs::write(format!("{}.json", valor(args, "-of").unwrap()), json).unwrap();
 }
 

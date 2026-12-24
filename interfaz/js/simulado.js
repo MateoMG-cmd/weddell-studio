@@ -230,6 +230,11 @@ const COMANDOS = {
         crearArchivo("transcripciones", `${base(p.archivo)}.txt`, texto.length), crearArchivo("transcripciones", `${base(p.archivo)}.srt`, texto.length + 120)] };
     }, p.modelo_id);
   },
+  corregir_transcripcion({ segmentos }) {
+    const buenos = segmentos.map((s) => ({ ...s, texto: s.texto.trim() })).filter((s) => s.texto);
+    if (!buenos.length) throw "El texto no puede quedar vacío.";
+    return { texto: buenos.map((s) => s.texto).join("\n"), segmentos: buenos };
+  },
   doblar({ peticion: p }) {
     return encolar("doblar", `Doblar ${base(p.video)}`, 10, () => ({ archivos: [crearArchivo("doblajes", `${base(p.video)}-${p.idioma}.mp4`, 18 * MB, null)] }));
   },

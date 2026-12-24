@@ -72,7 +72,7 @@ Trabajo { id, tipo:"voz|clonar|transcribir|doblar|imagen|video|descarga", titulo
 equipo() · biblioteca() -> [ModeloVista] · descargar(id) -> trabajo_id · pausar_descarga(id) · borrar_modelo(id) · elegir_modelo(apartado, id)
 inspeccionar_hf(enlace) -> {repo, licencia, archivos:[{ruta, bytes, compatible, motivo}]}
 anadir_modelo(propuesta:{nombre, apartado, familia, archivo_url|ruta_local}) -> id · quitar_propio(id)
-hablar({texto, idioma, voz, velocidad, modelo_id?}) · transcribir({archivo, idioma|null, modelo_id?})
+hablar({texto, idioma, voz, velocidad, modelo_id?}) · transcribir({archivo, idioma|null, nombres|null, modelo_id?}) · corregir_transcripcion(ruta, segmentos) -> {texto, segmentos}
 doblar({video, idioma, voz|null, conservar_fondo, modelo_id?}) · crear_imagen({texto, estilo, ancho, alto, pasos?, semilla?, donde:"pc|nube", modelo_id?})
 crear_video({imagen|null, texto, segundos, pasos?, donde, modelo_id?})      todos -> trabajo_id
 trabajos() · cancelar(id) · voces() -> [{id, nombre, idioma, origen:"modelo|clonada", modelo_id?}] · guardar_voz({nombre, audio, texto_ref, idioma, consentimiento}) · borrar_voz(id)

@@ -22,6 +22,7 @@ const TRAZOS = {
   no: "M6 6l12 12M18 6 6 18",
   info: "M12 3a9 9 0 1 0 .100 0zM12 11v6M12 7.500v.500",
   alerta: "M12 4 2.500 20h19zM12 10v4.500M12 17.500v.500",
+  editar: "M4 20l1-4L16 5l3 3L8 19zM14 7l3 3",
   copiar: "M9 9h11v11H9zM15 5H4v11",
   carpeta: "M3 6h6l2 2.500h10V19H3z",
   borrar: "M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13M10 11v5M14 11v5",

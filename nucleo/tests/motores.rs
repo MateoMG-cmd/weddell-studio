@@ -149,8 +149,17 @@ async fn transcribir_y_doblar() {
     let p = transcribir::Peticion {
         archivo: video.clone(),
         idioma: None,
+        nombres: None,
         modelo_id: None,
     };
+    let con_pista = transcribir::Peticion {
+        nombres: Some("Yiyi y José Ñuñoa".into()),
+        ..p.clone()
+    };
+    let r = transcribir::transcribir(env.clone(), con_pista, Contexto::suelto())
+        .await
+        .unwrap();
+    assert_eq!(r.texto.as_deref(), Some("Buenos días, Yiyi y José Ñuñoa.\n¿Qué tal?"));
     let r = transcribir::transcribir(env.clone(), p, Contexto::suelto())
         .await
         .unwrap();

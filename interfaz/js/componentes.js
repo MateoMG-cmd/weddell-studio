@@ -251,6 +251,8 @@ export function panelResultado({ vacio, listo, etiqueta = "Resultado" }) {
   const raiz = el("section", { class: "resultado", "aria-label": etiqueta });
   let firma = null;
   let vivo = null;
+  // Vuelve a dibujar el mismo trabajo la próxima vez.
+  raiz.olvidar = () => { firma = null; };
   raiz.pintar = (t) => {
     const nueva = t ? `${t.id}|${t.estado}` : "vacio";
     if (nueva !== firma) {

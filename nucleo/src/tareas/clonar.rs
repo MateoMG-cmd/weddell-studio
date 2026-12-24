@@ -188,7 +188,7 @@ pub async fn guardar_voz(env: &Entorno, p: PeticionVoz, ctx: &Contexto) -> Resul
                     "Escribe lo que dice el audio, o descarga una IA de Transcribir para que lo haga sola.",
                 ));
             };
-            let t = transcribir::reconocer(env, oido, &wav, Some(&p.idioma), ctx).await?;
+            let t = transcribir::reconocer(env, oido, &wav, Some(&p.idioma), None, ctx).await?;
             texto = t
                 .segmentos
                 .iter()

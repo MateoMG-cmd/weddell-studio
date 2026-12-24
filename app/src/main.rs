@@ -57,6 +57,7 @@ fn main() {
             comandos::quitar_propio,
             comandos::hablar,
             comandos::transcribir,
+            comandos::corregir_transcripcion,
             comandos::doblar,
             comandos::crear_imagen,
             comandos::crear_video,

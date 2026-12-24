@@ -126,7 +126,7 @@ pub async fn doblar(env: Entorno, p: Peticion, ctx: Contexto) -> Resultado<Resul
     let total = duracion(&programa, &p.video).await?;
 
     ctx.progreso(Some(0.05), "Escuchando lo que se dice…");
-    let t = reconocer(&env, oido, &p.video, None, &ctx).await?;
+    let t = reconocer(&env, oido, &p.video, None, None, &ctx).await?;
     let mut avisos = t.avisos;
     let originales: Vec<String> = t.segmentos.iter().map(|s| s.texto.clone()).collect();
 
