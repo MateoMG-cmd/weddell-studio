@@ -1,0 +1,158 @@
+@font-face {
+  font-family: "Figtree";
+  src: url("../fuentes/figtree.woff2") format("woff2");
+  font-weight: 300 900;
+  font-display: swap;
+}
+
+/* Mesa de mezclas: marco y fondo comparten color; el trabajo vive en un solo panel. */
+:root {
+  --marco: #0b1a14;
+  --panel: #12241c;
+  --superficie: #1a3126;
+  --superficie-2: #22402f;
+  --borde: #2b4a39;
+  --borde-fuerte: #6e9380;
+  --texto: #eef3ec;
+  --texto-2: #a9c0b1;
+  --acento: #5ee08a;
+  --acento-hover: #82eca6;
+  --sobre-acento: #06150d;
+  --seleccion: #21503a;
+  --activo: #f27a3f;
+  --aviso: #f2cb6b;
+  --peligro: #ff9f93;
+  --flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%23a9c0b1' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  --radio: 18px;
+  --radio-chico: 12px;
+  --lateral: 232px;
+  color-scheme: dark;
+}
+
+:root[data-tema="claro"] {
+  --marco: #d5e5da;
+  --panel: #ffffff;
+  --superficie: #eef5f0;
+  --superficie-2: #e0ede4;
+  --borde: #c6d9cd;
+  --borde-fuerte: #5b7a68;
+  --texto: #10201a;
+  --texto-2: #42574a;
+  --acento: #0f6b3a;
+  --acento-hover: #0a552d;
+  --sobre-acento: #ffffff;
+  --seleccion: #cde6d7;
+  --activo: #c4541a;
+  --aviso: #744b00;
+  --peligro: #a8231b;
+  --flecha: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5' fill='none' stroke='%2342574a' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E");
+  color-scheme: light;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--marco);
+  color: var(--texto);
+  font: 400 15px/1.5 "Figtree", "Segoe UI", sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow: hidden;
+}
+[hidden] { display: none !important; }
+h1, h2, h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
+h1 { font-size: 2.375rem; font-weight: 800; letter-spacing: -0.025em; }
+h2 { font-size: 1.25rem; font-weight: 750; letter-spacing: -0.01em; }
+h3 { font-size: 1rem; font-weight: 700; }
+p { margin: 0; text-wrap: pretty; }
+a { color: inherit; text-underline-offset: 3px; }
+button, input, select, textarea { font: inherit; color: inherit; }
+::selection { background: var(--acento); color: var(--sobre-acento); }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+h1:focus, main:focus { outline: none; }
+input, textarea { caret-color: var(--acento); }
+* { scrollbar-width: thin; scrollbar-color: var(--borde) transparent; }
+
+.solo-lector {
+  position: absolute !important;
+  width: 1px; height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.salto { position: fixed; top: -70px; left: 12px; z-index: 40; background: var(--superficie-2); padding: 10px 16px; border-radius: 999px; }
+.salto:focus { top: 12px; }
+
+/* ---------- armazón ---------- */
+.app { display: grid; grid-template-columns: var(--lateral) minmax(0, 1fr); height: 100%; transition: grid-template-columns .18s ease-out; }
+.app.plegado { --lateral: 72px; }
+.principal {
+  grid-column: 2;
+  display: flex; flex-direction: column; min-width: 0; min-height: 0;
+  margin: 10px 10px 10px 0;
+  background: var(--panel); border: 1px solid var(--borde); border-radius: 20px; overflow: hidden;
+}
+.contenido { flex: 1; overflow-y: auto; container: contenido / inline-size; }
+
+.lateral {
+  grid-column: 1; grid-row: 1;
+  display: flex; flex-direction: column; gap: 3px;
+  min-width: 0; min-height: 0; padding: 16px 12px 14px;
+  background: var(--marco);
+  overflow: hidden auto;
+}
+.lateral-cabeza { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+.marca { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; padding-left: 8px; font-weight: 800; font-size: 1rem; line-height: 1.15; }
+.marca img { width: 44px; height: 44px; flex: none; }
+.plegar {
+  display: grid; place-items: center; flex: none; width: 40px; height: 40px; padding: 0;
+  background: none; border: 0; border-radius: var(--radio-chico); color: var(--texto-2); cursor: pointer;
+}
+.plegar:hover { background: var(--superficie); color: var(--texto); }
+.nav-enlace {
+  position: relative;
+  display: flex; align-items: center; gap: 12px; flex: none;
+  min-height: 44px; padding: 8px 12px;
+  border-radius: 999px;
+  color: var(--texto-2); text-decoration: none; font-weight: 600;
+  white-space: nowrap;
+}
+.nav-enlace:hover { background: var(--superficie); color: var(--texto); }
+.nav-enlace[aria-current="page"] { background: var(--seleccion); color: var(--texto); font-weight: 750; }
+.nav-enlace[aria-current="page"] .icono { color: var(--acento); }
+:root[data-tema="claro"] .nav-enlace:hover, :root[data-tema="claro"] .plegar:hover { background: var(--superficie); }
+:root[data-tema="claro"] .nav-enlace[aria-current="page"] { background: var(--panel); }
+.nav-separa { height: 1px; background: var(--borde); margin: 10px 12px; flex: none; }
+.lateral-pie { margin-top: auto; padding: 12px 12px 0; font-size: .8rem; color: var(--texto-2); white-space: nowrap; }
+
+.plegado .lateral { padding-inline: 10px; }
+.plegado .lateral-cabeza { flex-direction: column; gap: 10px; }
+.plegado .marca { justify-content: center; padding: 0; flex: none; }
+.plegado .marca span, .plegado .nav-enlace > span:not(.etiqueta-beta), .plegado .lateral-pie {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+}
+.plegado .nav-enlace { justify-content: center; width: 48px; height: 48px; margin-inline: auto; padding: 0; border-radius: 14px; }
+.plegado .nav-enlace[aria-current="page"] { box-shadow: inset 0 0 0 1.5px var(--acento); }
+.plegado .nav-enlace .etiqueta-beta {
+  position: absolute; top: 8px; right: 8px; width: 9px; height: 9px; padding: 0; margin: 0;
+  border: 0; background: var(--aviso); overflow: hidden; font-size: 0;
+}
+
+.etiqueta-emergente {
+  position: fixed; z-index: 35; transform: translateY(-50%); pointer-events: none;
+  padding: 7px 14px; border-radius: 999px;
+  background: var(--texto); color: var(--panel); font-weight: 700; font-size: .85rem; white-space: nowrap;
+}
+
+/* En ventanas angostas la barra abierta se pone encima del contenido. */
+@media (max-width: 999px) {
+  .app { --lateral: 72px; }
+  .app:not(.plegado) .lateral {
+    position: fixed; inset: 0 auto 0 0; z-index: 25; width: 232px;
+    border-right: 1px solid var(--borde-fuerte);
+  }
+  .app:not(.plegado)::after { content: ""; position: fixed; inset: 0; z-index: 24; background: rgb(0 0 0 / .45); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}

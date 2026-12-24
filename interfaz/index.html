@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="es-MX" data-tema="oscuro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Weddell Rustudio</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="preload" href="fuentes/figtree.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/componentes.css">
+  <link rel="stylesheet" href="css/paginas.css">
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="salto" href="#contenido" id="salto">Saltar al contenido</a>
+  <div class="app">
+    <nav class="lateral" id="lateral" aria-label="Secciones"></nav>
+    <div class="principal">
+      <main id="contenido" class="contenido" tabindex="-1"></main>
+      <section id="actividad" class="actividad" aria-label="Actividad" hidden></section>
+    </div>
+  </div>
+  <div id="avisos" class="avisos" role="status" aria-live="polite"></div>
+  <div id="anuncios" class="solo-lector" role="status" aria-live="polite"></div>
+</body>
+</html>

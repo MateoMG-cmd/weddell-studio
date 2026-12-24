@@ -1,0 +1,461 @@
+//! Comandos finos: cada uno llama al núcleo. Los errores son textos listos
+//! para mostrar.
+
+use std::path::{Path, PathBuf};
+use std::sync::{Mutex, MutexGuard, PoisonError};
+
+use serde::Serialize;
+use tauri::State;
+use tauri_plugin_opener::OpenerExt;
+use weddell_nucleo::ajustes::Ajustes;
+use weddell_nucleo::archivos::{self as creaciones, ArchivoUsuario};
+use weddell_nucleo::catalogo::{Apartado, Catalogo, Modelo};
+use weddell_nucleo::descargas::{self, Descargador};
+use weddell_nucleo::equipo::{self, Equipo};
+use weddell_nucleo::propias::{self, Hf, Propuesta, RepoHf};
+use weddell_nucleo::recomendador::{self, Evaluacion};
+use weddell_nucleo::rutas::Rutas;
+use weddell_nucleo::tareas::{clonar, doblar, imagen, transcribir as texto, video, voz, Entorno};
+use weddell_nucleo::trabajos::{Contexto, ResultadoTrabajo, TipoTrabajo, Trabajo, Trabajos};
+
+type Respuesta<T> = Result<T, String>;
+
+fn error(e: impl std::fmt::Display) -> String {
+    e.to_string()
+}
+
+pub struct Estado {
+    pub rutas: Rutas,
+    pub trabajos: Trabajos,
+    catalogo: Catalogo,
+    equipo: Equipo,
+    voz: voz::MotorVoz,
+    ajustes: Mutex<Ajustes>,
+}
+
+impl Estado {
+    pub fn nuevo() -> Result<Estado, weddell_nucleo::Error> {
+        let rutas = Rutas::del_sistema();
+        rutas.crear()?;
+        // Restos de un cierre a medias.
+        let _ = std::fs::remove_dir_all(rutas.base().join("temporal"));
+        let runtime = tauri::async_runtime::handle().inner().clone();
+        Ok(Estado {
+            equipo: equipo::detectar(rutas.base()),
+            catalogo: Catalogo::incluido()?,
+            trabajos: Trabajos::nuevo_en(runtime),
+            voz: voz::MotorVoz::propio(),
+            ajustes: Mutex::new(Ajustes::cargar(&rutas.ajustes())),
+            rutas,
+        })
+    }
+
+    pub fn cerrar(&self) {
+        self.trabajos.cancelar_todos();
+        self.voz.cerrar();
+    }
+
+    fn ajustes(&self) -> MutexGuard<'_, Ajustes> {
+        self.ajustes.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    fn equipo(&self) -> Equipo {
+        let mut e = self.equipo.clone();
+        e.disco_libre_gb = equipo::disco_libre(self.rutas.base())
+            .map_or(-1.0, |b| (b as f32) / (1u64 << 30) as f32);
+        e
+    }
+
+    /// El catálogo con las IA que añadió la persona.
+    fn catalogo(&self) -> Catalogo {
+        self.catalogo
+            .clone()
+            .con_propios(propias::cargar(&self.rutas))
+    }
+
+    fn entorno(&self) -> Entorno {
+        let (elegidos, token) = {
+            let a = self.ajustes();
+            (a.elegidos.clone(), a.token_hf.clone())
+        };
+        Entorno {
+            rutas: self.rutas.clone(),
+            catalogo: self.catalogo(),
+            equipo: self.equipo(),
+            elegidos,
+            voz: self.voz.clone(),
+            nube: weddell_nucleo::nube::Nube::nueva(&token),
+        }
+    }
+}
+
+// ---------- equipo y biblioteca ----------
+
+#[tauri::command]
+pub fn equipo(estado: State<'_, Estado>) -> Equipo {
+    estado.equipo()
+}
+
+#[derive(Serialize)]
+pub struct ModeloVista {
+    #[serde(flatten)]
+    modelo: Modelo,
+    evaluacion: Evaluacion,
+    bytes_total: u64,
+    bytes_descargados: u64,
+    instalado: bool,
+    descargando: bool,
+    recomendado: bool,
+    elegido: bool,
+}
+
+#[tauri::command(async)]
+pub fn biblioteca(estado: State<'_, Estado>) -> Vec<ModeloVista> {
+    let env = estado.entorno();
+    let (rutas, catalogo, equipo) = (&env.rutas, &env.catalogo, &env.equipo);
+    let modelos: Vec<Modelo> = catalogo
+        .modelos
+        .iter()
+        .filter(|m| !m.oculto)
+        .map(|m| recomendador::para_este_sistema(catalogo, m, equipo))
+        .collect();
+    let falta = |m: &Modelo| descargas::falta_para(rutas, catalogo, m, equipo);
+    let apartados: std::collections::BTreeMap<Apartado, Option<String>> = Apartado::TODOS
+        .into_iter()
+        .map(|a| {
+            let r = recomendador::recomendar_con(a, &modelos, equipo, falta);
+            (a, r)
+        })
+        .collect();
+    modelos
+        .into_iter()
+        .map(|m| {
+            let (total_motor, hay_motor) =
+                descargas::bytes_de_motores(rutas, catalogo, &m, equipo);
+            ModeloVista {
+                evaluacion: recomendador::evaluar_con(&m, equipo, falta(&m)),
+                bytes_total: m.bytes_total() + total_motor,
+                bytes_descargados: descargas::bytes_descargados(rutas, &m) + hay_motor,
+                instalado: descargas::listo_para_usar(rutas, catalogo, &m, equipo),
+                descargando: estado.trabajos.descarga_de(&m.id).is_some(),
+                recomendado: apartados.get(&m.apartado).and_then(Option::as_ref) == Some(&m.id),
+                elegido: env.elegidos.get(&m.apartado) == Some(&m.id),
+                modelo: m,
+            }
+        })
+        .collect()
+}
+
+#[tauri::command]
+pub fn descargar(estado: State<'_, Estado>, id: String) -> Respuesta<String> {
+    if let Some(ya) = estado.trabajos.descarga_de(&id) {
+        return Ok(ya);
+    }
+    let env = estado.entorno();
+    let nombre = env
+        .catalogo
+        .modelo(&id)
+        .filter(|m| !m.oculto)
+        .map(|m| m.nombre.clone())
+        .ok_or("Esa IA ya no está en la biblioteca.")?;
+    let token = estado.ajustes().token_hf.clone();
+    let descargador = Descargador::nuevo(&token).map_err(error)?;
+    let modelo_id = id.clone();
+    Ok(estado.trabajos.encolar(
+        TipoTrabajo::Descarga,
+        format!("Descargando {nombre}"),
+        Some(id),
+        move |ctx| async move {
+            descargador
+                .modelo(&env.rutas, &env.catalogo, &modelo_id, &env.equipo, &ctx)
+                .await?;
+            Ok(ResultadoTrabajo::default())
+        },
+    ))
+}
+
+#[tauri::command]
+pub fn pausar_descarga(estado: State<'_, Estado>, id: String) {
+    if let Some(trabajo) = estado.trabajos.descarga_de(&id) {
+        estado.trabajos.pausar(&trabajo);
+    }
+}
+
+#[tauri::command(async)]
+pub fn borrar_modelo(estado: State<'_, Estado>, id: String) -> Respuesta<()> {
+    let descargando: Vec<String> = estado
+        .trabajos
+        .listar()
+        .into_iter()
+        .filter(|t| t.tipo == TipoTrabajo::Descarga && !t.estado.terminado())
+        .filter_map(|t| t.modelo_id)
+        .collect();
+    // El motor de voz tiene el modelo abierto.
+    estado.voz.cerrar();
+    descargas::borrar_modelo(&estado.rutas, &estado.catalogo(), &id, &descargando).map_err(error)
+}
+
+#[tauri::command]
+pub fn elegir_modelo(estado: State<'_, Estado>, apartado: Apartado, id: String) -> Respuesta<()> {
+    if !estado
+        .catalogo()
+        .modelo(&id)
+        .is_some_and(|m| m.apartado == apartado && !m.oculto)
+    {
+        return Err("Esa IA no es de este apartado.".into());
+    }
+    let mut ajustes = estado.ajustes();
+    ajustes.elegidos.insert(apartado, id);
+    ajustes.guardar(&estado.rutas.ajustes()).map_err(error)
+}
+
+#[tauri::command]
+pub async fn inspeccionar_hf(estado: State<'_, Estado>, enlace: String) -> Respuesta<RepoHf> {
+    let token = estado.ajustes().token_hf.clone();
+    propias::inspeccionar_hf(&enlace, &token).await.map_err(error)
+}
+
+#[tauri::command]
+pub async fn anadir_modelo(estado: State<'_, Estado>, propuesta: Propuesta) -> Respuesta<String> {
+    let token = estado.ajustes().token_hf.clone();
+    let hf = Hf::nuevo(&token).map_err(error)?;
+    let catalogo = estado.catalogo();
+    propias::anadir(&estado.rutas, &catalogo, &hf, propuesta)
+        .await
+        .map(|m| m.id)
+        .map_err(error)
+}
+
+#[tauri::command(async)]
+pub fn quitar_propio(estado: State<'_, Estado>, id: String) -> Respuesta<()> {
+    propias::quitar(&estado.rutas, &estado.catalogo, &id).map_err(error)
+}
+
+// ---------- trabajos de IA ----------
+
+fn titulo(prefijo: &str, detalle: &str) -> String {
+    let corto: String = detalle.trim().chars().take(40).collect();
+    let mas = if detalle.trim().chars().count() > 40 {
+        "…"
+    } else {
+        ""
+    };
+    format!("{prefijo}: {corto}{mas}")
+}
+
+fn nombre_de(ruta: &Path) -> String {
+    ruta.file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+fn encolar<F, Fut>(
+    estado: &Estado,
+    tipo: TipoTrabajo,
+    titulo: String,
+    modelo_id: Option<String>,
+    hacer: F,
+) -> String
+where
+    F: FnOnce(Entorno, Contexto) -> Fut + Send + 'static,
+    Fut: std::future::Future<Output = Result<ResultadoTrabajo, weddell_nucleo::Error>>
+        + Send
+        + 'static,
+{
+    let env = estado.entorno();
+    estado
+        .trabajos
+        .encolar(tipo, titulo, modelo_id, move |ctx| hacer(env, ctx))
+}
+
+#[tauri::command]
+pub fn hablar(estado: State<'_, Estado>, peticion: voz::Peticion) -> Respuesta<String> {
+    voz::revisar_texto(&peticion.texto).map_err(error)?;
+    let clonada = peticion.voz.as_deref().is_some_and(|v| voz::sid(Some(v)).is_none());
+    let tipo = if clonada {
+        TipoTrabajo::Clonar
+    } else {
+        TipoTrabajo::Voz
+    };
+    let nombre = titulo("Voz", &peticion.texto);
+    let modelo = peticion.modelo_id.clone();
+    Ok(encolar(&estado, tipo, nombre, modelo, move |env, ctx| {
+        voz::hablar(env, peticion, ctx)
+    }))
+}
+
+#[tauri::command]
+pub fn transcribir(estado: State<'_, Estado>, peticion: texto::Peticion) -> String {
+    let nombre = titulo("Transcribir", &nombre_de(&peticion.archivo));
+    let modelo = peticion.modelo_id.clone();
+    encolar(&estado, TipoTrabajo::Transcribir, nombre, modelo, move |env, ctx| {
+        texto::transcribir(env, peticion, ctx)
+    })
+}
+
+#[tauri::command]
+pub fn doblar(estado: State<'_, Estado>, peticion: doblar::Peticion) -> String {
+    let nombre = titulo("Doblar", &nombre_de(&peticion.video));
+    encolar(&estado, TipoTrabajo::Doblar, nombre, None, move |env, ctx| {
+        doblar::doblar(env, peticion, ctx)
+    })
+}
+
+#[tauri::command]
+pub fn crear_imagen(estado: State<'_, Estado>, peticion: imagen::Peticion) -> String {
+    let nombre = titulo("Imagen", &peticion.texto);
+    let modelo = peticion.modelo_id.clone();
+    encolar(&estado, TipoTrabajo::Imagen, nombre, modelo, move |env, ctx| {
+        imagen::crear(env, peticion, ctx)
+    })
+}
+
+#[tauri::command]
+pub fn crear_video(estado: State<'_, Estado>, peticion: video::Peticion) -> String {
+    let nombre = titulo("Video", &peticion.texto);
+    let modelo = peticion.modelo_id.clone();
+    encolar(&estado, TipoTrabajo::Video, nombre, modelo, move |env, ctx| {
+        video::crear(env, peticion, ctx)
+    })
+}
+
+#[tauri::command]
+pub fn trabajos(estado: State<'_, Estado>) -> Vec<Trabajo> {
+    estado.trabajos.listar()
+}
+
+#[tauri::command]
+pub fn cancelar(estado: State<'_, Estado>, id: String) {
+    estado.trabajos.cancelar(&id);
+}
+
+// ---------- voces ----------
+
+#[tauri::command]
+pub fn voces(estado: State<'_, Estado>) -> Vec<clonar::Voz> {
+    clonar::voces(&estado.entorno())
+}
+
+#[tauri::command]
+pub async fn guardar_voz(
+    estado: State<'_, Estado>,
+    peticion: clonar::PeticionVoz,
+) -> Respuesta<String> {
+    let env = estado.entorno();
+    clonar::guardar_voz(&env, peticion, &Contexto::suelto())
+        .await
+        .map_err(error)
+}
+
+#[tauri::command]
+pub fn borrar_voz(estado: State<'_, Estado>, id: String) -> Respuesta<()> {
+    clonar::borrar_voz(&estado.rutas, &id).map_err(error)
+}
+
+// ---------- archivos ----------
+
+#[tauri::command(async)]
+pub fn archivos(estado: State<'_, Estado>) -> Respuesta<Vec<ArchivoUsuario>> {
+    creaciones::listar(&estado.rutas).map_err(error)
+}
+
+#[tauri::command(async)]
+pub fn abrir_archivo(
+    app: tauri::AppHandle,
+    estado: State<'_, Estado>,
+    ruta: PathBuf,
+) -> Respuesta<()> {
+    let ruta = creaciones::dentro_de_salidas(&estado.rutas, &ruta).map_err(error)?;
+    app.opener()
+        .open_path(sin_prefijo(&ruta), None::<&str>)
+        .map_err(|_| "No se pudo abrir el archivo.".to_string())
+}
+
+#[tauri::command(async)]
+pub fn mostrar_en_carpeta(
+    app: tauri::AppHandle,
+    estado: State<'_, Estado>,
+    ruta: PathBuf,
+) -> Respuesta<()> {
+    let ruta = creaciones::dentro_de_salidas(&estado.rutas, &ruta).map_err(error)?;
+    app.opener()
+        .reveal_item_in_dir(sin_prefijo(&ruta))
+        .map_err(|_| "No se pudo abrir la carpeta.".to_string())
+}
+
+/// El Explorador no entiende el prefijo `\\?\` de las rutas canónicas.
+fn sin_prefijo(ruta: &Path) -> String {
+    let t = ruta.to_string_lossy();
+    t.strip_prefix(r"\\?\").unwrap_or(&t).to_string()
+}
+
+#[tauri::command(async)]
+pub fn borrar_archivo(estado: State<'_, Estado>, ruta: PathBuf) -> Respuesta<()> {
+    creaciones::borrar(&estado.rutas, &ruta).map_err(error)
+}
+
+/// Solo https y sitios conocidos.
+fn enlace_permitido(url: &str) -> bool {
+    let Some(resto) = url.strip_prefix("https://") else {
+        return false;
+    };
+    let anfitrion = resto.split(['/', '?', '#']).next().unwrap_or_default();
+    ["huggingface.co", "github.com", "weddell.lat", "www.weddell.lat"].contains(&anfitrion)
+}
+
+#[tauri::command]
+pub fn abrir_enlace(app: tauri::AppHandle, url: String) -> Respuesta<()> {
+    if !enlace_permitido(&url) || url.chars().any(|c| c.is_whitespace() || c == '\\') {
+        return Err("Por seguridad no se abre ese enlace.".into());
+    }
+    app.opener()
+        .open_url(url, None::<&str>)
+        .map_err(|_| "No se pudo abrir el navegador.".to_string())
+}
+
+// ---------- ajustes ----------
+
+#[tauri::command]
+pub fn ajustes(estado: State<'_, Estado>) -> Ajustes {
+    estado.ajustes().clone()
+}
+
+#[tauri::command]
+pub fn guardar_ajustes(estado: State<'_, Estado>, ajustes: Ajustes) -> Respuesta<()> {
+    let mut actuales = estado.ajustes();
+    // Lo elegido solo cambia con `elegir_modelo`: la interfaz puede traerlo viejo.
+    let elegidos = std::mem::take(&mut actuales.elegidos);
+    *actuales = Ajustes { elegidos, ..ajustes };
+    actuales.guardar(&estado.rutas.ajustes()).map_err(error)
+}
+
+#[tauri::command]
+pub fn carpeta_datos(estado: State<'_, Estado>) -> String {
+    estado.rutas.base().to_string_lossy().into_owned()
+}
+
+#[tauri::command(async)]
+pub fn abrir_carpeta_datos(app: tauri::AppHandle, estado: State<'_, Estado>) -> Respuesta<()> {
+    app.opener()
+        .open_path(sin_prefijo(estado.rutas.base()), None::<&str>)
+        .map_err(|_| "No se pudo abrir la carpeta.".to_string())
+}
+
+#[cfg(test)]
+mod pruebas {
+    use super::*;
+
+    #[test]
+    fn solo_enlaces_conocidos() {
+        assert!(enlace_permitido("https://huggingface.co/settings/tokens"));
+        assert!(enlace_permitido("https://weddell.lat"));
+        for mal in [
+            "http://github.com/a",
+            "https://github.com.ejemplo.com/a",
+            "https://huggingface.co@ejemplo.com/",
+            "file:///c:/windows",
+        ] {
+            assert!(!enlace_permitido(mal), "{mal}");
+        }
+    }
+}

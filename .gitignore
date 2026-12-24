@@ -1,14 +1,9 @@
-# entornos e instalaciones locales
-.venv/
-.venv-visual/
-.venv-qwen/
-__pycache__/
-# modelos descargados (varios GB)
-modelos/
-# datos de cada usuario: nunca subirlos
-config.json
-voces/
-salidas/
+# compilación
+/target
+/app/gen
+# datos de cada usuario y modelos descargados: nunca subirlos
+/modelos/
+/voces/
+/salidas/
+ajustes.json
 *.log
-# instalador compilado (va en Releases)
-dist/

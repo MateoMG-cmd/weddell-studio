@@ -1,0 +1,336 @@
+{
+  "motores": [
+    {
+      "id": "sdcpp", "nombre": "stable-diffusion.cpp", "version": "master-1300-43c763e", "licencia": "MIT",
+      "variantes": [
+        {"so": "windows", "arquitectura": "x86_64", "aceleracion": "cpu", "ejecutable": "sd-cli.exe", "archivos": [
+          {"url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1300-43c763e/sd-master-43c763e-bin-win-cpu-x64.zip", "destino": "sd-master-43c763e-bin-win-cpu-x64.zip", "bytes": 20744525, "sha256": "ba1d9ba75db7fba989a3e30075b5e6e4dcfecf1f0317585ba68dac2cb82d050a", "rol": "paquete"}
+        ]},
+        {"so": "windows", "arquitectura": "x86_64", "aceleracion": "vulkan", "ejecutable": "sd-cli.exe", "archivos": [
+          {"url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1300-43c763e/sd-master-43c763e-bin-win-vulkan-x64.zip", "destino": "sd-master-43c763e-bin-win-vulkan-x64.zip", "bytes": 32961382, "sha256": "cf6b9b5a947d8f718fa1a1473ebadcc82658d300082cb5eceb071ca72f06d3a5", "rol": "paquete"}
+        ]},
+        {"so": "windows", "arquitectura": "x86_64", "aceleracion": "cuda", "ejecutable": "sd-cli.exe", "archivos": [
+          {"url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1300-43c763e/sd-master-43c763e-bin-win-cuda12-x64.zip", "destino": "sd-master-43c763e-bin-win-cuda12-x64.zip", "bytes": 450326547, "sha256": "c0449c418a16f41142dd1846a4511e32bb277765861b7ae6c56169893d6f478d", "rol": "paquete"},
+          {"url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1300-43c763e/cudart-sd-bin-win-cu12-x64.zip", "destino": "cudart-sd-bin-win-cu12-x64.zip", "bytes": 563452046, "sha256": "fe20366827d357c00797eebb58244dddab7fd9a348d70090c3871004c320f38d", "rol": "paquete"}
+        ]},
+        {"so": "linux", "arquitectura": "x86_64", "aceleracion": "cpu", "ejecutable": "sd-cli", "archivos": [
+          {"url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1300-43c763e/sd-master-43c763e-bin-Linux-Ubuntu-24.04-x86_64.zip", "destino": "sd-master-43c763e-bin-Linux-Ubuntu-24.04-x86_64.zip", "bytes": 35524816, "sha256": "563bd9f8a4ee190fb132ae9b3db35e2690203b95af89be33671d952cdd7ac60e", "rol": "paquete"}
+        ]},
+        {"so": "linux", "arquitectura": "x86_64", "aceleracion": "vulkan", "ejecutable": "sd-cli", "archivos": [
+          {"url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1300-43c763e/sd-master-43c763e-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip", "destino": "sd-master-43c763e-bin-Linux-Ubuntu-24.04-x86_64-vulkan.zip", "bytes": 48886215, "sha256": "ef01d5a1198d1a4cf838edfb9bf5eadf7d172887b363b750658b407f10f6b5c0", "rol": "paquete"}
+        ]},
+        {"so": "macos", "arquitectura": "aarch64", "aceleracion": "metal", "ejecutable": "sd-cli", "archivos": [
+          {"url": "https://github.com/leejet/stable-diffusion.cpp/releases/download/master-1300-43c763e/sd-master-43c763e-bin-Darwin-macOS-26.7.3-arm64.zip", "destino": "sd-master-43c763e-bin-Darwin-macOS-26.7.3-arm64.zip", "bytes": 48836939, "sha256": "17b1414e04cbf4de047200d71b1163440ac5cb8cb71a8537896975a23f0c680d", "rol": "paquete"}
+        ]}
+      ]
+    },
+    {"id": "sherpa", "nombre": "sherpa-onnx", "version": "2.0.4", "licencia": "Apache-2.0", "integrado": true, "variantes": []},
+    {"id": "whispercpp", "nombre": "whisper.cpp / CrispASR", "version": "b5907", "licencia": "MIT", "solo_dedicada": true, "variantes": [
+        {"so": "windows", "arquitectura": "x86_64", "aceleracion": "cpu", "ejecutable": "Release/whisper-cli.exe", "archivos": [
+          {"url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip", "destino": "whisper-bin-x64.zip", "bytes": 9168428, "sha256": "ecca07b277d943e9b9f4712856a144b857271a6b333104e511e1988e80db582b", "rol": "paquete"}
+        ]},
+        {"so": "windows", "arquitectura": "x86_64", "aceleracion": "cuda", "ejecutable": "Release/whisper-cli.exe", "archivos": [
+          {"url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-win-cuda-12.4.0-x64.zip", "destino": "whisper-bin-win-cuda-12.4.0-x64.zip", "bytes": 735571214, "sha256": "34f872ce724ca1ff0a4afca481853e5ee74250f8cb22153e499f953562846039", "rol": "paquete"}
+        ]},
+        {"so": "linux", "arquitectura": "x86_64", "aceleracion": "cpu", "ejecutable": "whisper-cli", "archivos": [
+          {"url": "https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-ubuntu-x64.tar.gz", "destino": "whisper-bin-ubuntu-x64.tar.gz", "bytes": 10413708, "sha256": "a6199027fe5b4239c84171d2bca4c0ff44ec86a515494d5a39b237b212d429bd", "rol": "paquete"}
+        ]},
+        {"so": "windows", "arquitectura": "x86_64", "aceleracion": "vulkan", "ejecutable": "crispasr.exe", "archivos": [
+          {"url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/crispasr-windows-x86_64-vulkan.zip", "destino": "crispasr-windows-x86_64-vulkan.zip", "bytes": 38348609, "sha256": "528de6bcf1c98691a7c6900ab2599c194725b62613b77429ea534b43b70a8071", "rol": "paquete"}
+        ]},
+        {"so": "linux", "arquitectura": "x86_64", "aceleracion": "vulkan", "ejecutable": "crispasr", "archivos": [
+          {"url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/crispasr-linux-x86_64-vulkan.tar.gz", "destino": "crispasr-linux-x86_64-vulkan.tar.gz", "bytes": 73376746, "sha256": "479b57c950200bd191a06682e1b08a46b99c21768c23bc0984a88ca9a20b33c3", "rol": "paquete"}
+        ]},
+        {"so": "linux", "arquitectura": "x86_64", "aceleracion": "cuda", "ejecutable": "crispasr", "archivos": [
+          {"url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/crispasr-linux-x86_64-cuda.tar.gz", "destino": "crispasr-linux-x86_64-cuda.tar.gz", "bytes": 277485461, "sha256": "52f59ba938dffcf8283b050ab70e3c8825115ea0836395adce8754d528bb050d", "rol": "paquete"}
+        ]},
+        {"so": "macos", "arquitectura": "aarch64", "aceleracion": "metal", "ejecutable": "crispasr", "archivos": [
+          {"url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/crispasr-macos-arm64.tar.gz", "destino": "crispasr-macos-arm64.tar.gz", "bytes": 19436865, "sha256": "d01952d298a0e9f865b0bb73fb83996acc9e54119445e6582405fdc6068f3e5e", "rol": "paquete"}
+        ]}
+    ]},
+    {"id": "llamacpp", "nombre": "llama.cpp", "version": "b13681", "licencia": "MIT", "variantes": [
+        {"so": "windows", "arquitectura": "x86_64", "aceleracion": "cpu", "ejecutable": "llama-server.exe", "archivos": [
+          {"url": "https://github.com/ggml-org/llama.cpp/releases/download/b13681/llama-b13681-bin-win-cpu-x64.zip", "destino": "llama-b13681-bin-win-cpu-x64.zip", "bytes": 27768959, "sha256": "786bab26212902096b83a302f2cc6b80e45ebde00129965084f0624902338d33", "rol": "paquete"}
+        ]},
+        {"so": "windows", "arquitectura": "x86_64", "aceleracion": "vulkan", "ejecutable": "llama-server.exe", "archivos": [
+          {"url": "https://github.com/ggml-org/llama.cpp/releases/download/b13681/llama-b13681-bin-win-vulkan-x64.zip", "destino": "llama-b13681-bin-win-vulkan-x64.zip", "bytes": 31161222, "sha256": "72d6a5738ddfbd59f6682d13efef675646c78dc7bbb926c0a061e8a4b92b5351", "rol": "paquete"}
+        ]},
+        {"so": "windows", "arquitectura": "x86_64", "aceleracion": "cuda", "ejecutable": "llama-server.exe", "archivos": [
+          {"url": "https://github.com/ggml-org/llama.cpp/releases/download/b13681/llama-b13681-bin-win-cuda-12.4-x64.zip", "destino": "llama-b13681-bin-win-cuda-12.4-x64.zip", "bytes": 392397297, "sha256": "98072f27f30641342051c3da4216ef17243325549d8e0b2d89ba6d4ae634d013", "rol": "paquete"},
+          {"url": "https://github.com/ggml-org/llama.cpp/releases/download/b13681/cudart-llama-bin-win-cuda-12.4-x64.zip", "destino": "cudart-llama-bin-win-cuda-12.4-x64.zip", "bytes": 391443627, "sha256": "8c79a9b226de4b3cacfd1f83d24f962d0773be79f1e7b75c6af4ded7e32ae1d6", "rol": "paquete"}
+        ]},
+        {"so": "linux", "arquitectura": "x86_64", "aceleracion": "cpu", "ejecutable": "llama-server", "archivos": [
+          {"url": "https://github.com/ggml-org/llama.cpp/releases/download/b13681/llama-b13681-bin-ubuntu-x64.tar.gz", "destino": "llama-b13681-bin-ubuntu-x64.tar.gz", "bytes": 24819567, "sha256": "1d016eb3f2836426cbc9460136f80ae291d3780bd240757db7f193b89773ed47", "rol": "paquete"}
+        ]},
+        {"so": "macos", "arquitectura": "aarch64", "aceleracion": "metal", "ejecutable": "llama-server", "archivos": [
+          {"url": "https://github.com/ggml-org/llama.cpp/releases/download/b13681/llama-b13681-bin-macos-arm64.tar.gz", "destino": "llama-b13681-bin-macos-arm64.tar.gz", "bytes": 17906490, "sha256": "7394369cf68fb72757fe7308c6a0546b1f764e6f152010f68e0888e8ee02f1fd", "rol": "paquete"}
+        ]},
+        {"so": "linux", "arquitectura": "x86_64", "aceleracion": "vulkan", "ejecutable": "llama-server", "archivos": [
+          {"url": "https://github.com/ggml-org/llama.cpp/releases/download/b13681/llama-b13681-bin-ubuntu-vulkan-x64.tar.gz", "destino": "llama-b13681-bin-ubuntu-vulkan-x64.tar.gz", "bytes": 29505467, "sha256": "f09b0a991430c0335274bb9ebc33608119658c9f53f51f506c9b78522a7c7e93", "rol": "paquete"}
+        ]},
+        {"so": "linux", "arquitectura": "x86_64", "aceleracion": "cuda", "ejecutable": "llama-server", "archivos": [
+          {"url": "https://github.com/ggml-org/llama.cpp/releases/download/b13681/llama-b13681-bin-ubuntu-cuda-12.8-x64.tar.gz", "destino": "llama-b13681-bin-ubuntu-cuda-12.8-x64.tar.gz", "bytes": 244420247, "sha256": "1ba2852245ae961174b8ba04551446062ed22659da6a158b509431746ff86c0c", "rol": "paquete"},
+          {"url": "https://github.com/ggml-org/llama.cpp/releases/download/b13681/cudart-llama-b13681-bin-ubuntu-cuda-12.8-x64.tar.gz", "destino": "cudart-llama-b13681-bin-ubuntu-cuda-12.8-x64.tar.gz", "bytes": 594379398, "sha256": "2a06ccf7f64d8fd337fe950ca08296bf93de1cea2d5a4e15f3026a88dc94544a", "rol": "paquete"}
+        ]}
+    ]},
+    {"id": "ffmpeg", "nombre": "FFmpeg", "version": "n9.1-7-gb19b76de55", "licencia": "LGPL-2.1-or-later", "variantes": [
+        {"so": "windows", "arquitectura": "x86_64", "aceleracion": "cpu", "ejecutable": "bin/ffmpeg.exe", "archivos": [
+          {"url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-shared-9.1.zip", "destino": "ffmpeg-n9.1-7-gb19b76de55-win64-lgpl-shared-9.1.zip", "bytes": 82792900, "sha256": "6a8af335105d39a89a4314b03d913e5e2d37a54301ba3c88e9d4a02b04fdced7", "rol": "paquete"}
+        ]},
+        {"so": "linux", "arquitectura": "x86_64", "aceleracion": "cpu", "ejecutable": "bin/ffmpeg", "archivos": [
+          {"url": "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-linux64-lgpl-9.1.tar.xz", "destino": "ffmpeg-n9.1-7-gb19b76de55-linux64-lgpl-9.1.tar.xz", "bytes": 58722972, "sha256": "bf268ec74d429d326b1aabcce78012d463f383ada0a2d1c438f9343a753cb1d6", "rol": "paquete"}
+        ]},
+        {"so": "macos", "arquitectura": "aarch64", "aceleracion": "cpu", "ejecutable": "ffmpeg-darwin-arm64", "licencia": "GPL-3.0-or-later", "archivos": [
+          {"url": "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-darwin-arm64.gz", "destino": "ffmpeg-darwin-arm64.gz", "bytes": 19246198, "sha256": "8923876afa8db5585022d7860ec7e589af192f441c56793971276d450ed3bbfa", "rol": "paquete"}
+        ]}
+    ]},
+    {"id": "crispasr", "nombre": "CrispASR", "version": "v0.8.61", "licencia": "MIT", "variantes": [
+        {"so": "windows", "arquitectura": "x86_64", "aceleracion": "cpu", "ejecutable": "crispasr.exe", "archivos": [
+          {"url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/crispasr-windows-x86_64-cpu.zip", "destino": "crispasr-windows-x86_64-cpu.zip", "bytes": 10057571, "sha256": "35dcb2920a5b0f8f2f9c4f70245baa3ba02b3ad67658e6415273898bb9ae7dee", "rol": "paquete"}
+        ]},
+        {"so": "windows", "arquitectura": "x86_64", "aceleracion": "vulkan", "ejecutable": "crispasr.exe", "archivos": [
+          {"url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/crispasr-windows-x86_64-vulkan.zip", "destino": "crispasr-windows-x86_64-vulkan.zip", "bytes": 38348609, "sha256": "528de6bcf1c98691a7c6900ab2599c194725b62613b77429ea534b43b70a8071", "rol": "paquete"}
+        ]},
+        {"so": "windows", "arquitectura": "x86_64", "aceleracion": "cuda", "ejecutable": "crispasr.exe", "archivos": [
+          {"url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/crispasr-windows-x86_64-cuda.zip", "destino": "crispasr-windows-x86_64-cuda.zip", "bytes": 839228921, "sha256": "4c12cfab5e9cd416c0a122fcee177cd4d955c30ab48f86af5b49923a8ae2d363", "rol": "paquete"}
+        ]},
+        {"so": "linux", "arquitectura": "x86_64", "aceleracion": "cpu", "ejecutable": "crispasr", "archivos": [
+          {"url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/crispasr-linux-x86_64.tar.gz", "destino": "crispasr-linux-x86_64.tar.gz", "bytes": 46010891, "sha256": "f1ada06d9b60820d5367df9b1b4f53aca3197000c2228821a9faa93cc8de474b", "rol": "paquete"}
+        ]},
+        {"so": "linux", "arquitectura": "x86_64", "aceleracion": "vulkan", "ejecutable": "crispasr", "archivos": [
+          {"url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/crispasr-linux-x86_64-vulkan.tar.gz", "destino": "crispasr-linux-x86_64-vulkan.tar.gz", "bytes": 73376746, "sha256": "479b57c950200bd191a06682e1b08a46b99c21768c23bc0984a88ca9a20b33c3", "rol": "paquete"}
+        ]},
+        {"so": "macos", "arquitectura": "aarch64", "aceleracion": "metal", "ejecutable": "crispasr", "archivos": [
+          {"url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/crispasr-macos-arm64.tar.gz", "destino": "crispasr-macos-arm64.tar.gz", "bytes": 19436865, "sha256": "d01952d298a0e9f865b0bb73fb83996acc9e54119445e6582405fdc6068f3e5e", "rol": "paquete"}
+        ]},
+        {"so": "linux", "arquitectura": "x86_64", "aceleracion": "cuda", "ejecutable": "crispasr", "archivos": [
+          {"url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/crispasr-linux-x86_64-cuda.tar.gz", "destino": "crispasr-linux-x86_64-cuda.tar.gz", "bytes": 277485461, "sha256": "52f59ba938dffcf8283b050ab70e3c8825115ea0836395adce8754d528bb050d", "rol": "paquete"}
+        ]}
+    ]}
+  ],
+  "modelos": [
+    {
+      "id": "sd15-lcm", "apartado": "imagen", "nombre": "Stable Diffusion 1.5 rápido",
+      "resumen": "Crea imágenes sencillas en muy pocos pasos. Es la más ligera: sirve en equipos modestos.",
+      "motor": "sdcpp", "licencia": "CreativeML OpenRAIL-M (uso comercial con restricciones)", "comercial": true, "idiomas": [],
+      "calidad": 2, "velocidad": 4, "vram_min_gb": 3, "vram_ideal_gb": 4, "ram_min_gb": 8, "cpu": "lento",
+      "aceleraciones": ["cpu", "vulkan", "cuda", "metal"],
+      "opciones": {"pasos": 4, "cfg": 1, "sampler": "lcm", "lora": "lcm-lora-sdv1-5", "tamano_base": 512},
+      "archivos": [
+        {"url": "https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-v1-5/resolve/main/v1-5-pruned-emaonly.safetensors", "destino": "sd15/v1-5-pruned-emaonly.safetensors", "bytes": 4265146304, "rol": "modelo"},
+        {"url": "https://huggingface.co/latent-consistency/lcm-lora-sdv1-5/resolve/main/pytorch_lora_weights.safetensors", "destino": "loras/lcm-lora-sdv1-5.safetensors", "bytes": 134621556, "rol": "lora"}
+      ]
+    },
+    {
+      "id": "flux2-klein-q4", "apartado": "imagen", "nombre": "FLUX.2 klein 4B",
+      "resumen": "Imágenes de buena calidad a 1024 píxeles sin pedir mucha memoria.",
+      "motor": "sdcpp", "licencia": "Apache-2.0", "comercial": true, "idiomas": [],
+      "calidad": 4, "velocidad": 3, "vram_min_gb": 4, "vram_ideal_gb": 7, "ram_min_gb": 12, "cpu": "lento",
+      "aceleraciones": ["cpu", "vulkan", "cuda", "metal"],
+      "opciones": {"pasos": 4, "cfg": 1, "tamano_base": 1024},
+      "archivos": [
+        {"url": "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/main/flux-2-klein-4b-Q4_0.gguf", "destino": "flux2-klein/flux-2-klein-4b-Q4_0.gguf", "bytes": 2460378560, "rol": "difusion"},
+        {"url": "https://huggingface.co/Comfy-Org/flux2-klein-4B/resolve/main/split_files/vae/flux2-vae.safetensors", "destino": "compartidos/flux2-vae.safetensors", "bytes": 336211292, "rol": "vae"},
+        {"url": "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf", "destino": "compartidos/Qwen3-4B-Q4_K_M.gguf", "bytes": 2497281312, "rol": "texto"}
+      ]
+    },
+    {
+      "id": "flux2-klein-q8", "apartado": "imagen", "nombre": "FLUX.2 klein 4B (más detalle)",
+      "resumen": "La versión con más detalle de FLUX.2 klein; necesita más memoria.",
+      "motor": "sdcpp", "licencia": "Apache-2.0", "comercial": true, "idiomas": [],
+      "calidad": 4, "velocidad": 3, "vram_min_gb": 6, "vram_ideal_gb": 10, "ram_min_gb": 16, "cpu": "lento",
+      "aceleraciones": ["cpu", "vulkan", "cuda", "metal"],
+      "opciones": {"pasos": 4, "cfg": 1, "tamano_base": 1024},
+      "archivos": [
+        {"url": "https://huggingface.co/leejet/FLUX.2-klein-4B-GGUF/resolve/main/flux-2-klein-4b-Q8_0.gguf", "destino": "flux2-klein/flux-2-klein-4b-Q8_0.gguf", "bytes": 4300629440, "rol": "difusion"},
+        {"url": "https://huggingface.co/Comfy-Org/flux2-klein-4B/resolve/main/split_files/vae/flux2-vae.safetensors", "destino": "compartidos/flux2-vae.safetensors", "bytes": 336211292, "rol": "vae"},
+        {"url": "https://huggingface.co/unsloth/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf", "destino": "compartidos/Qwen3-4B-Q4_K_M.gguf", "bytes": 2497281312, "rol": "texto"}
+      ]
+    },
+    {
+      "id": "z-image-q4", "apartado": "imagen", "nombre": "Z-Image Turbo",
+      "resumen": "Imágenes realistas y con detalle, en 8 pasos.",
+      "motor": "sdcpp", "licencia": "Apache-2.0", "comercial": true, "idiomas": [],
+      "calidad": 4, "velocidad": 2, "vram_min_gb": 4, "vram_ideal_gb": 8, "ram_min_gb": 12, "cpu": "lento",
+      "aceleraciones": ["cpu", "vulkan", "cuda", "metal"],
+      "opciones": {"pasos": 8, "cfg": 1, "tamano_base": 1024},
+      "archivos": [
+        {"url": "https://huggingface.co/leejet/Z-Image-Turbo-GGUF/resolve/main/z_image_turbo-Q4_K.gguf", "destino": "z-image/z_image_turbo-Q4_K.gguf", "bytes": 3864250304, "rol": "difusion"},
+        {"url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors", "destino": "compartidos/ae.safetensors", "bytes": 335304388, "rol": "vae"},
+        {"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf", "destino": "compartidos/Qwen3-4B-Instruct-2507-Q4_K_M.gguf", "bytes": 2497281120, "rol": "texto"}
+      ]
+    },
+    {
+      "id": "z-image-q8", "apartado": "imagen", "nombre": "Z-Image Turbo (máxima calidad)",
+      "resumen": "La mejor calidad de imagen del catálogo; pide una tarjeta con bastante memoria.",
+      "motor": "sdcpp", "licencia": "Apache-2.0", "comercial": true, "idiomas": [],
+      "calidad": 5, "velocidad": 2, "vram_min_gb": 8, "vram_ideal_gb": 12, "ram_min_gb": 16, "cpu": "no",
+      "aceleraciones": ["cpu", "vulkan", "cuda", "metal"],
+      "opciones": {"pasos": 8, "cfg": 1, "tamano_base": 1024},
+      "archivos": [
+        {"url": "https://huggingface.co/leejet/Z-Image-Turbo-GGUF/resolve/main/z_image_turbo-Q8_0.gguf", "destino": "z-image/z_image_turbo-Q8_0.gguf", "bytes": 6577440704, "rol": "difusion"},
+        {"url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors", "destino": "compartidos/ae.safetensors", "bytes": 335304388, "rol": "vae"},
+        {"url": "https://huggingface.co/unsloth/Qwen3-4B-Instruct-2507-GGUF/resolve/main/Qwen3-4B-Instruct-2507-Q4_K_M.gguf", "destino": "compartidos/Qwen3-4B-Instruct-2507-Q4_K_M.gguf", "bytes": 2497281120, "rol": "texto"}
+      ]
+    },
+    {
+      "id": "flux1-schnell-q4", "apartado": "imagen", "nombre": "FLUX.1 schnell",
+      "resumen": "Imágenes de buena calidad en 4 pasos. Descarga grande y usa bastante memoria RAM.",
+      "motor": "sdcpp", "licencia": "Apache-2.0", "comercial": true, "idiomas": [],
+      "calidad": 4, "velocidad": 2, "vram_min_gb": 6, "vram_ideal_gb": 14, "ram_min_gb": 20, "cpu": "no",
+      "aceleraciones": ["cpu", "vulkan", "cuda", "metal"],
+      "opciones": {"pasos": 4, "cfg": 1, "sampler": "euler", "tamano_base": 1024},
+      "archivos": [
+        {"url": "https://huggingface.co/leejet/FLUX.1-schnell-gguf/resolve/main/flux1-schnell-q4_k.gguf", "destino": "flux1-schnell/flux1-schnell-q4_k.gguf", "bytes": 6884606880, "rol": "difusion"},
+        {"url": "https://huggingface.co/Comfy-Org/z_image_turbo/resolve/main/split_files/vae/ae.safetensors", "destino": "compartidos/ae.safetensors", "bytes": 335304388, "rol": "vae"},
+        {"url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/clip_l.safetensors", "destino": "compartidos/clip_l.safetensors", "bytes": 246144152, "rol": "clip_l"},
+        {"url": "https://huggingface.co/comfyanonymous/flux_text_encoders/resolve/main/t5xxl_fp8_e4m3fn_scaled.safetensors", "destino": "compartidos/t5xxl_fp8_e4m3fn_scaled.safetensors", "bytes": 5157348688, "rol": "t5"}
+      ]
+    },
+    {
+      "id": "wan21-1.3b", "apartado": "video", "nombre": "Wan 2.1 (ligero)",
+      "resumen": "Videos cortos a partir de texto, a 832x480. No admite imagen inicial.",
+      "motor": "sdcpp", "licencia": "Apache-2.0", "comercial": true, "idiomas": [],
+      "calidad": 3, "velocidad": 3, "vram_min_gb": 6, "vram_ideal_gb": 10, "ram_min_gb": 16, "cpu": "no",
+      "aceleraciones": ["cpu", "vulkan", "cuda", "metal"],
+      "auxiliares": ["ffmpeg"],
+      "opciones": {"pasos": 20, "cfg": 6, "sampler": "euler", "flow_shift": 3, "ancho": 832, "alto": 480, "fps": 16, "imagen_inicial": false},
+      "archivos": [
+        {"url": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/diffusion_models/wan2.1_t2v_1.3B_fp16.safetensors", "destino": "wan21/wan2.1_t2v_1.3B_fp16.safetensors", "bytes": 2838303560, "rol": "difusion"},
+        {"url": "https://huggingface.co/Comfy-Org/Wan_2.1_ComfyUI_repackaged/resolve/main/split_files/vae/wan_2.1_vae.safetensors", "destino": "wan21/wan_2.1_vae.safetensors", "bytes": 253815318, "rol": "vae"},
+        {"url": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/resolve/main/umt5-xxl-encoder-Q8_0.gguf", "destino": "compartidos/umt5-xxl-encoder-Q8_0.gguf", "bytes": 6043068256, "rol": "t5"}
+      ]
+    },
+    {
+      "id": "wan22-5b-q4", "apartado": "video", "nombre": "Wan 2.2 5B",
+      "resumen": "Videos a partir de texto o de una imagen, con mejor calidad.",
+      "motor": "sdcpp", "licencia": "Apache-2.0", "comercial": true, "idiomas": [],
+      "calidad": 4, "velocidad": 2, "vram_min_gb": 8, "vram_ideal_gb": 12, "ram_min_gb": 16, "cpu": "no",
+      "aceleraciones": ["cpu", "vulkan", "cuda", "metal"],
+      "auxiliares": ["ffmpeg"],
+      "opciones": {"pasos": 20, "cfg": 5, "sampler": "euler", "fps": 24, "imagen_inicial": true},
+      "archivos": [
+        {"url": "https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF/resolve/main/Wan2.2-TI2V-5B-Q4_K_M.gguf", "destino": "wan22/Wan2.2-TI2V-5B-Q4_K_M.gguf", "bytes": 3433116000, "rol": "difusion"},
+        {"url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors", "destino": "wan22/wan2.2_vae.safetensors", "bytes": 1409400960, "rol": "vae"},
+        {"url": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/resolve/main/umt5-xxl-encoder-Q8_0.gguf", "destino": "compartidos/umt5-xxl-encoder-Q8_0.gguf", "bytes": 6043068256, "rol": "t5"}
+      ]
+    },
+    {
+      "id": "wan22-5b-q8", "apartado": "video", "nombre": "Wan 2.2 5B (máxima calidad)",
+      "resumen": "Videos a partir de texto o de una imagen con la mejor calidad del catálogo.",
+      "motor": "sdcpp", "licencia": "Apache-2.0", "comercial": true, "idiomas": [],
+      "calidad": 5, "velocidad": 2, "vram_min_gb": 12, "vram_ideal_gb": 16, "ram_min_gb": 24, "cpu": "no",
+      "aceleraciones": ["cpu", "vulkan", "cuda", "metal"],
+      "auxiliares": ["ffmpeg"],
+      "opciones": {"pasos": 20, "cfg": 5, "sampler": "euler", "fps": 24, "imagen_inicial": true},
+      "archivos": [
+        {"url": "https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF/resolve/main/Wan2.2-TI2V-5B-Q8_0.gguf", "destino": "wan22/Wan2.2-TI2V-5B-Q8_0.gguf", "bytes": 5400179040, "rol": "difusion"},
+        {"url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors", "destino": "wan22/wan2.2_vae.safetensors", "bytes": 1409400960, "rol": "vae"},
+        {"url": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/resolve/main/umt5-xxl-encoder-Q8_0.gguf", "destino": "compartidos/umt5-xxl-encoder-Q8_0.gguf", "bytes": 6043068256, "rol": "t5"}
+      ]
+    },
+    {
+      "id": "supertonic-3", "apartado": "voz", "nombre": "Supertonic 3",
+      "resumen": "Voces naturales y muy rápidas en 31 idiomas. Funciona bien sin tarjeta gráfica.",
+      "motor": "sherpa", "licencia": "OpenRAIL-M (uso comercial con restricciones)", "comercial": true,
+      "idiomas": ["es","en","pt","fr","de","it","ja","ko","ru","ar","hi","tr","nl","pl","bg","cs","da","el","et","fi","hr","hu","id","lt","lv","ro","sk","sl","sv","uk","vi"],
+      "calidad": 4, "velocidad": 5, "vram_min_gb": 0, "vram_ideal_gb": 0, "ram_min_gb": 4, "cpu": "bien",
+      "aceleraciones": [], "auxiliares": [], "oculto": false,
+      "archivos": [
+        {"url": "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2", "destino": "voz/supertonic-3.tar.bz2", "bytes": 128774318, "sha256": "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427", "rol": "paquete"}
+      ]
+    },
+    {
+      "id": "whisper-base", "apartado": "transcribir", "nombre": "Whisper Base",
+      "resumen": "La más ligera para pasar audio a texto. Sirve con audio claro.",
+      "motor": "whispercpp", "licencia": "MIT", "comercial": true,
+      "idiomas": ["es","en","pt","fr","de","it","ja","ko","zh","ru","ar","hi","tr","nl","pl"],
+      "calidad": 2, "velocidad": 5, "vram_min_gb": 1, "vram_ideal_gb": 2, "ram_min_gb": 4, "cpu": "bien",
+      "aceleraciones": ["cpu","vulkan","cuda","metal"], "auxiliares": ["ffmpeg"], "oculto": false,
+      "archivos": [
+        {"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin", "destino": "whisper/ggml-base.bin", "bytes": 147951465, "sha256": "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe", "rol": "modelo"}
+      ]
+    },
+    {
+      "id": "whisper-small", "apartado": "transcribir", "nombre": "Whisper Small",
+      "resumen": "Buen equilibrio entre rapidez y precisión.",
+      "motor": "whispercpp", "licencia": "MIT", "comercial": true,
+      "idiomas": ["es","en","pt","fr","de","it","ja","ko","zh","ru","ar","hi","tr","nl","pl"],
+      "calidad": 3, "velocidad": 4, "vram_min_gb": 2, "vram_ideal_gb": 3, "ram_min_gb": 6, "cpu": "bien",
+      "aceleraciones": ["cpu","vulkan","cuda","metal"], "auxiliares": ["ffmpeg"], "oculto": false,
+      "archivos": [
+        {"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small.bin", "destino": "whisper/ggml-small.bin", "bytes": 487601967, "sha256": "1be3a9b2063867b937e64e2ec7483364a79917e157fa98c5d94b5c1fffea987b", "rol": "modelo"}
+      ]
+    },
+    {
+      "id": "whisper-medium-q5", "apartado": "transcribir", "nombre": "Whisper Medium",
+      "resumen": "Más precisa con acentos y ruido; tarda más.",
+      "motor": "whispercpp", "licencia": "MIT", "comercial": true,
+      "idiomas": ["es","en","pt","fr","de","it","ja","ko","zh","ru","ar","hi","tr","nl","pl"],
+      "calidad": 4, "velocidad": 2, "vram_min_gb": 2, "vram_ideal_gb": 3, "ram_min_gb": 8, "cpu": "lento",
+      "aceleraciones": ["cpu","vulkan","cuda","metal"], "auxiliares": ["ffmpeg"], "oculto": false,
+      "archivos": [
+        {"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-medium-q5_0.bin", "destino": "whisper/ggml-medium-q5_0.bin", "bytes": 539212467, "sha256": "19fea4b380c3a618ec4723c3eef2eb785ffba0d0538cf43f8f235e7b3b34220f", "rol": "modelo"}
+      ]
+    },
+    {
+      "id": "whisper-turbo-q5", "apartado": "transcribir", "nombre": "Whisper Large v3 Turbo (compacta)",
+      "resumen": "La más precisa, en una versión que ocupa menos.",
+      "motor": "whispercpp", "licencia": "MIT", "comercial": true,
+      "idiomas": ["es","en","pt","fr","de","it","ja","ko","zh","ru","ar","hi","tr","nl","pl"],
+      "calidad": 5, "velocidad": 3, "vram_min_gb": 2, "vram_ideal_gb": 3, "ram_min_gb": 8, "cpu": "lento",
+      "aceleraciones": ["cpu","vulkan","cuda","metal"], "auxiliares": ["ffmpeg"], "oculto": false,
+      "archivos": [
+        {"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo-q5_0.bin", "destino": "whisper/ggml-large-v3-turbo-q5_0.bin", "bytes": 574041195, "sha256": "394221709cd5ad1f40c46e6031ca61bce88931e6e088c188294c6d5a55ffa7e2", "rol": "modelo"}
+      ]
+    },
+    {
+      "id": "whisper-turbo", "apartado": "transcribir", "nombre": "Whisper Large v3 Turbo",
+      "resumen": "La más precisa, sin comprimir. Pensada para tarjeta gráfica.",
+      "motor": "whispercpp", "licencia": "MIT", "comercial": true,
+      "idiomas": ["es","en","pt","fr","de","it","ja","ko","zh","ru","ar","hi","tr","nl","pl"],
+      "calidad": 5, "velocidad": 3, "vram_min_gb": 3, "vram_ideal_gb": 4, "ram_min_gb": 8, "cpu": "lento",
+      "aceleraciones": ["cpu","vulkan","cuda","metal"], "auxiliares": ["ffmpeg"], "oculto": false,
+      "archivos": [
+        {"url": "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-large-v3-turbo.bin", "destino": "whisper/ggml-large-v3-turbo.bin", "bytes": 1624555275, "sha256": "1fc70f774d38eb169993ac391eea357ef47c88757ef72ee5943879b7e8e2bc69", "rol": "modelo"}
+      ]
+    },
+    {
+      "id": "hy-mt2-1.8b", "apartado": "traducir", "nombre": "Hy-MT2 1.8B",
+      "resumen": "Traduce entre muchos idiomas y corre bien en cualquier equipo.",
+      "motor": "llamacpp", "licencia": "Apache-2.0", "comercial": true,
+      "idiomas": ["es","en","pt","fr","de","it","ja","ko","zh","ru","ar","hi","tr","nl","pl"],
+      "calidad": 3, "velocidad": 4, "vram_min_gb": 2, "vram_ideal_gb": 3, "ram_min_gb": 6, "cpu": "bien",
+      "aceleraciones": ["cpu","vulkan","cuda","metal"], "auxiliares": [], "oculto": false,
+      "archivos": [
+        {"url": "https://huggingface.co/tencent/Hy-MT2-1.8B-GGUF/resolve/main/Hy-MT2-1.8B-Q4_K_M.gguf", "destino": "traducir/Hy-MT2-1.8B-Q4_K_M.gguf", "bytes": 1133080448, "sha256": "dc5f44fcf1fa496ee7ad725982c0c8c553a4de00259b53af84c4b89fb0c06699", "rol": "modelo"}
+      ]
+    },
+    {
+      "id": "qwen3-tts-0.6b", "apartado": "clonar", "nombre": "Qwen3 TTS 0.6B",
+      "resumen": "Copia una voz a partir de unos segundos de audio.",
+      "motor": "crispasr", "licencia": "Apache-2.0", "comercial": true,
+      "idiomas": ["es","en","pt","fr","de","it","ja","ko","zh","ru"],
+      "calidad": 3, "velocidad": 3, "vram_min_gb": 3, "vram_ideal_gb": 4, "ram_min_gb": 8, "cpu": "lento",
+      "aceleraciones": ["cpu","vulkan","cuda","metal"], "auxiliares": ["ffmpeg"], "oculto": true,
+      "opciones": {"backend": "qwen3-tts"},
+      "archivos": [
+        {"url": "https://huggingface.co/cstr/qwen3-tts-0.6b-base-GGUF/resolve/main/qwen3-tts-12hz-0.6b-base-q8_0.gguf", "destino": "qwen3-tts/qwen3-tts-12hz-0.6b-base-q8_0.gguf", "bytes": 985716544, "sha256": "6162637048fff8ca7f7a16bebc8a62ea8181f4aec4f160894955dee5b87c1961", "rol": "modelo"},
+        {"url": "https://huggingface.co/cstr/qwen3-tts-tokenizer-12hz-GGUF/resolve/main/qwen3-tts-tokenizer-12hz.gguf", "destino": "qwen3-tts/qwen3-tts-tokenizer-12hz.gguf", "bytes": 358453280, "sha256": "70dc95dbfdd9aa5d9d406236ff771d061bf17b0cda02a72513953355606e719b", "rol": "vae"}
+      ]
+    },
+    {
+      "id": "qwen3-tts-1.7b", "apartado": "clonar", "nombre": "Qwen3 TTS 1.7B",
+      "resumen": "Copia una voz con más parecido; pide más memoria.",
+      "motor": "crispasr", "licencia": "Apache-2.0", "comercial": true,
+      "idiomas": ["es","en","pt","fr","de","it","ja","ko","zh","ru"],
+      "calidad": 4, "velocidad": 2, "vram_min_gb": 5, "vram_ideal_gb": 7, "ram_min_gb": 8, "cpu": "lento",
+      "aceleraciones": ["cpu","vulkan","cuda","metal"], "auxiliares": ["ffmpeg"], "beta": true,
+      "opciones": {"backend": "qwen3-tts-1.7b-base"},
+      "archivos": [
+        {"url": "https://huggingface.co/cstr/qwen3-tts-1.7b-base-GGUF/resolve/main/qwen3-tts-12hz-1.7b-base-q8_0.gguf", "destino": "qwen3-tts/qwen3-tts-12hz-1.7b-base-q8_0.gguf", "bytes": 2066258176, "sha256": "bbb93ab1f4a3f771f94fc6f68404b2b969bdf3b14c6303473dbf64c63011520d", "rol": "modelo"},
+        {"url": "https://huggingface.co/cstr/qwen3-tts-tokenizer-12hz-GGUF/resolve/main/qwen3-tts-tokenizer-12hz.gguf", "destino": "qwen3-tts/qwen3-tts-tokenizer-12hz.gguf", "bytes": 358453280, "sha256": "70dc95dbfdd9aa5d9d406236ff771d061bf17b0cda02a72513953355606e719b", "rol": "vae"}
+      ]
+    }
+  ]
+}

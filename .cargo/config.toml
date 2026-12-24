@@ -1,0 +1,4 @@
+# Las bibliotecas estáticas de sherpa-onnx usan el CRT estático; así, además,
+# la app no pide el "Visual C++ Redistributable".
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

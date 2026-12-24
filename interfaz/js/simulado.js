@@ -1,0 +1,285 @@
+// Núcleo de mentiras para ver la interfaz en un navegador. Mismos comandos que Tauri.
+const GB = 1024 ** 3;
+const MB = 1024 ** 2;
+
+const gpu = (nombre, marca, vram_gb, integrada = false) => ({ nombre, marca, vram_gb, integrada });
+const EQUIPOS = {
+  basico: { cpu: "Intel Core i3-1115G4", nucleos: 2, hilos: 4, ram_gb: 7.8, ram_libre_gb: 3.1, disco_libre_gb: 41, gpus: [gpu("Intel UHD Graphics", "intel", 0.1, true)], gpu_principal: 0, nivel: "basico" },
+  amd: { cpu: "AMD Ryzen 7 7840U", nucleos: 8, hilos: 16, ram_gb: 15.3, ram_libre_gb: 8.4, disco_libre_gb: 120, gpus: [gpu("AMD Radeon 780M", "amd", 0.5, true)], gpu_principal: 0, nivel: "medio" },
+  rtx3060: { cpu: "AMD Ryzen 5 5600X", nucleos: 6, hilos: 12, ram_gb: 31.9, ram_libre_gb: 21, disco_libre_gb: 214, gpus: [gpu("NVIDIA GeForce RTX 3060", "nvidia", 12)], gpu_principal: 0, nivel: "alto" },
+  rtx4090: { cpu: "Intel Core i9-14900K", nucleos: 24, hilos: 32, ram_gb: 63.8, ram_libre_gb: 48, disco_libre_gb: 900, gpus: [gpu("NVIDIA GeForce RTX 4090", "nvidia", 24)], gpu_principal: 0, nivel: "estudio" },
+  rtx4070ti: { cpu: "AMD Ryzen 9 7950X3D 16-Core Processor", nucleos: 16, hilos: 32, ram_gb: 63.6, ram_libre_gb: 40, disco_libre_gb: 1800, gpus: [gpu("NVIDIA GeForce RTX 4070 Ti SUPER", "nvidia", 16)], gpu_principal: 0, nivel: "estudio" },
+  sindatos: { cpu: "Procesador desconocido", nucleos: 4, hilos: 8, ram_gb: 16, ram_libre_gb: 6, disco_libre_gb: -1, gpus: [], gpu_principal: null, nivel: "medio" },
+};
+const clave = new URLSearchParams(location.search).get("equipo");
+const equipo = { so: "windows", arquitectura: "x86_64", ...(EQUIPOS[clave] || EQUIPOS.rtx3060) };
+
+const arch = (destino, bytes, rol = "modelo") => ({ url: `https://huggingface.co/ejemplo/${destino}`, destino, bytes: Math.round(bytes), rol });
+const IDIOMAS15 = ["es", "en", "pt", "fr", "de", "it", "ja", "ko", "zh", "ru", "ar", "hi", "tr", "nl", "pl"];
+const IDIOMAS10 = IDIOMAS15.slice(0, 10);
+
+function m(id, apartado, nombre, resumen, archivos, o) {
+  return {
+    id, apartado, nombre, resumen, motor: o.motor, archivos, licencia: o.lic, comercial: o.com ?? true,
+    idiomas: o.idiomas || [], calidad: o.cal, velocidad: o.vel, vram_min_gb: o.vmin, vram_ideal_gb: o.vid,
+    ram_min_gb: o.ram, cpu: o.cpu, aceleraciones: ["cuda", "vulkan", "cpu"], opciones: o.op || {}, propia: false, beta: Boolean(o.beta),
+  };
+}
+
+const flux = [arch("flux/t5xxl_q8.gguf", 4.8 * GB, "t5"), arch("flux/clip_l.safetensors", 235 * MB, "clip_l"), arch("flux/ae.safetensors", 320 * MB, "vae")];
+const MODELOS = [
+  m("piper-es", "voz", "Piper", "Voces ligeras y muy rápidas. Buena para textos largos.", [arch("piper/es_MX.onnx", 63 * MB)], { motor: "piper", lic: "MIT", cal: 2, vel: 5, vmin: 0, vid: 0, ram: 4, cpu: "bien", idiomas: ["es", "en", "pt", "fr", "de", "it"] }),
+  m("kokoro", "voz", "Kokoro 82M", "Voz natural que corre bien en cualquier equipo.", [arch("kokoro/kokoro.onnx", 310 * MB), arch("kokoro/voces.bin", 27 * MB, "lora")], { motor: "kokoro", lic: "Apache-2.0", cal: 4, vel: 4, vmin: 0, vid: 0, ram: 4, cpu: "bien", idiomas: ["es", "en", "pt", "fr", "it", "ja", "zh", "hi"] }),
+  m("qwen3-tts", "clonar", "Qwen3 TTS 0.6B", "Copia una voz con pocos segundos de audio. Suena muy natural.", [arch("qwen3-tts/modelo.gguf", 1.4 * GB)], { motor: "qwen-tts", lic: "Apache-2.0", cal: 4, vel: 3, vmin: 3, vid: 6, ram: 8, cpu: "lento", idiomas: IDIOMAS10, beta: true }),
+  m("chatterbox", "clonar", "Chatterbox Multilingüe", "Clonación con 15 idiomas.", [arch("chatterbox/modelo.gguf", 2.1 * GB)], { motor: "chatterbox", lic: "MIT", cal: 3, vel: 2, vmin: 4, vid: 8, ram: 8, cpu: "lento", idiomas: IDIOMAS15 }),
+  m("whisper-small", "transcribir", "Whisper Small", "Rápida y ligera. Suficiente para audio claro.", [arch("whisper/ggml-small.bin", 465 * MB)], { motor: "whisper", lic: "MIT", cal: 3, vel: 4, vmin: 1, vid: 2, ram: 4, cpu: "bien", idiomas: IDIOMAS15 }),
+  m("whisper-turbo", "transcribir", "Whisper Large v3 Turbo", "La más precisa, también con ruido o acentos.", [arch("whisper/ggml-large-v3-turbo.bin", 1.5 * GB)], { motor: "whisper", lic: "MIT", cal: 5, vel: 3, vmin: 3, vid: 6, ram: 8, cpu: "lento", idiomas: IDIOMAS15 }),
+  m("qwen-1b", "traducir", "Qwen 2.5 1.5B", "Traductor ligero para equipos modestos.", [arch("qwen/qwen2.5-1.5b.gguf", 1 * GB)], { motor: "llama", lic: "Apache-2.0", cal: 3, vel: 4, vmin: 2, vid: 3, ram: 6, cpu: "bien", idiomas: IDIOMAS15 }),
+  m("qwen-7b", "traducir", "Qwen 2.5 7B", "Traducciones más naturales, con mejor contexto.", [arch("qwen/qwen2.5-7b-q4.gguf", 4.4 * GB)], { motor: "llama", lic: "Apache-2.0", cal: 5, vel: 2, vmin: 5, vid: 8, ram: 16, cpu: "lento", idiomas: IDIOMAS15 }),
+  m("sd15", "imagen", "Stable Diffusion 1.5", "La más ligera para imágenes.", [arch("sd15/sd15.safetensors", 2 * GB, "difusion")], { motor: "sd", lic: "OpenRAIL-M", cal: 2, vel: 4, vmin: 3, vid: 4, ram: 8, cpu: "lento" }),
+  m("flux-schnell", "imagen", "FLUX.1 schnell", "Imágenes de alta calidad en pocos pasos.", [arch("flux/schnell-q8.gguf", 6.8 * GB, "difusion"), ...flux], { motor: "sd", lic: "Apache-2.0", cal: 5, vel: 3, vmin: 8, vid: 12, ram: 16, cpu: "no" }),
+  m("flux-dev", "imagen", "FLUX.1 dev", "El mayor detalle de la familia FLUX. Tarda más.", [arch("flux/dev-q8.gguf", 12 * GB, "difusion"), ...flux], { motor: "sd", lic: "FLUX dev (no comercial)", com: false, cal: 5, vel: 1, vmin: 12, vid: 20, ram: 32, cpu: "no" }),
+  m("wan-5b", "video", "Wan 2.2 5B", "Anima una imagen o crea un clip desde un texto.", [arch("wan/wan22-5b-q5.gguf", 3.9 * GB, "difusion"), arch("wan/umt5.gguf", 3.5 * GB, "t5"), arch("wan/vae.safetensors", 1.4 * GB, "vae")], { motor: "sd", lic: "Apache-2.0", cal: 4, vel: 2, vmin: 8, vid: 16, ram: 16, cpu: "no", op: { imagen_inicial: "opcional" } }),
+  m("wan-14b", "video", "Wan 2.2 14B", "Movimiento más fiel. Para tarjetas grandes.", [arch("wan/wan22-14b-q5.gguf", 10.5 * GB, "difusion"), arch("wan/umt5.gguf", 3.5 * GB, "t5"), arch("wan/vae.safetensors", 1.4 * GB, "vae")], { motor: "sd", lic: "Apache-2.0", cal: 5, vel: 1, vmin: 16, vid: 23, ram: 32, cpu: "no", op: { imagen_inicial: "requerida" } }),
+];
+
+const instalados = new Set(clave === "basico" ? ["piper-es"] : ["kokoro", "whisper-small"]);
+const parciales = new Map();
+const elegidos = {};
+
+const bytesDe = (x) => x.archivos.reduce((s, a) => s + a.bytes, 0);
+const n = (v) => Math.round(v).toLocaleString("es-MX");
+
+function evaluar(x) {
+  const g = equipo.gpus[equipo.gpu_principal];
+  const dedicada = g && !g.integrada;
+  const vram = dedicada ? g.vram_gb : 0;
+  const ram = equipo.ram_gb + 0.6;
+  const falta = instalados.has(x.id) ? 0 : (bytesDe(x) - (parciales.get(x.id) || 0)) / GB;
+  if (ram < x.ram_min_gb) return { estado: "no_alcanza", donde: "cpu", motivo: `Pide ${x.ram_min_gb} GB de RAM y tienes ${n(equipo.ram_gb)} GB.` };
+  if (falta && equipo.disco_libre_gb < falta + 2) return { estado: "no_alcanza", donde: "cpu", motivo: `Faltan ${n(falta + 2 - equipo.disco_libre_gb)} GB libres en el disco.` };
+  if (dedicada && x.vram_ideal_gb && vram + 0.6 >= x.vram_ideal_gb) return { estado: "ideal", donde: "gpu", motivo: `Cabe completa en los ${n(vram)} GB de tu ${g.nombre.replace("NVIDIA GeForce ", "")}.` };
+  if (dedicada && x.vram_min_gb && vram + 0.6 >= x.vram_min_gb) return { estado: "justo", donde: "mixto", motivo: `Pide ${x.vram_ideal_gb} GB de VRAM para ir holgada y tienes ${n(vram)} GB; usará también la RAM.` };
+  if (x.cpu === "bien") return { estado: "ideal", donde: "cpu", motivo: `Va bien en tu procesador con ${n(equipo.ram_gb)} GB de RAM.` };
+  if (x.cpu === "lento") return { estado: "lento", donde: "cpu", motivo: "Funciona en el procesador, pero tardará (estimado)." };
+  return { estado: "no_alcanza", donde: "cpu", motivo: `Pide una tarjeta con ${x.vram_min_gb} GB de VRAM.` };
+}
+
+function recomendar(apartado) {
+  const orden = { ideal: 0, justo: 1, lento: 2 };
+  return MODELOS.filter((x) => x.apartado === apartado && x.comercial && !x.propia)
+    .map((x) => [x, evaluar(x).estado]).filter(([, e]) => e !== "no_alcanza")
+    .sort(([a, ea], [b, eb]) => orden[ea] - orden[eb]
+      || (ea === "lento" ? b.velocidad - a.velocidad : b.calidad - a.calidad) || bytesDe(a) - bytesDe(b))[0]?.[0].id ?? null;
+}
+
+const biblioteca = () => MODELOS.map((x) => ({
+  ...x,
+  evaluacion: evaluar(x),
+  bytes_total: bytesDe(x),
+  bytes_descargados: instalados.has(x.id) ? bytesDe(x) : parciales.get(x.id) || 0,
+  instalado: instalados.has(x.id),
+  descargando: trabajos.some((t) => t.tipo === "descarga" && t.modelo_id === x.id && vivo(t)),
+  recomendado: recomendar(x.apartado) === x.id,
+  elegido: elegidos[x.apartado] === x.id,
+}));
+
+// ---------- archivos de ejemplo ----------
+const urls = new Map();
+const CARPETA = "C:\\Users\\Tú\\AppData\\Local\\WeddellRustudio\\salidas";
+
+function wav(segundos, semilla = 1) {
+  const fr = 8000;
+  const total = Math.floor(fr * segundos);
+  const buf = new DataView(new ArrayBuffer(44 + total * 2));
+  const txt = (p, s) => [...s].forEach((c, i) => buf.setUint8(p + i, c.charCodeAt(0)));
+  txt(0, "RIFF"); buf.setUint32(4, 36 + total * 2, true); txt(8, "WAVEfmt ");
+  buf.setUint32(16, 16, true); buf.setUint16(20, 1, true); buf.setUint16(22, 1, true);
+  buf.setUint32(24, fr, true); buf.setUint32(28, fr * 2, true); buf.setUint16(32, 2, true); buf.setUint16(34, 16, true);
+  txt(36, "data"); buf.setUint32(40, total * 2, true);
+  for (let i = 0; i < total; i++) {
+    const t = i / fr;
+    const silaba = Math.abs(Math.sin(t * 9 + Math.sin(t * 2.3 + semilla) * 2));
+    const frase = Math.max(0, Math.sin(t * 1.7 + semilla) + 0.75) / 1.75;
+    buf.setInt16(44 + i * 2, Math.sin(2 * Math.PI * (150 + 40 * Math.sin(t * 3)) * t) * silaba * frase * 5000, true);
+  }
+  let bin = "";
+  const bytes = new Uint8Array(buf.buffer);
+  for (let i = 0; i < bytes.length; i += 8192) bin += String.fromCharCode(...bytes.subarray(i, i + 8192));
+  return `data:audio/wav;base64,${btoa(bin)}`;
+}
+
+function paisaje(semilla, ancho = 1024, alto = 1024) {
+  const paletas = [["#f2b880", "#f7dfb5", "#3f6f7f", "#24414d"], ["#9fc6d4", "#f4f0e4", "#4d7a52", "#2c4a34"], ["#e07a5f", "#f2cc8f", "#3d405b", "#27293d"], ["#223047", "#e9e4d0", "#35546e", "#152131"]];
+  const [cielo, sol, mar, tierra] = paletas[semilla % paletas.length];
+  const x = 25 + ((semilla * 37) % 50);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="${ancho}" height="${alto}" preserveAspectRatio="xMidYMid slice"><rect width="100" height="100" fill="${cielo}"/><circle cx="${x}" cy="42" r="13" fill="${sol}"/><path d="M0 62h100v38H0z" fill="${mar}"/><path d="M0 100V74q22-14 45 2t55-6v30z" fill="${tierra}"/></svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}
+
+const archivos = [];
+let serie = 0;
+function crearArchivo(carpeta, nombre, bytes, url, fecha = Date.now() / 1000) {
+  const ruta = `${CARPETA}\\${carpeta}\\${nombre}`;
+  if (url !== undefined) urls.set(ruta, url);
+  archivos.unshift({ ruta, nombre, tipo: carpeta, bytes, fecha: Math.round(fecha) });
+  return ruta;
+}
+const ayer = Date.now() / 1000 - 86400;
+crearArchivo("imagenes", "faro-al-atardecer.svg", 1.3 * MB, paisaje(0), ayer - 900);
+crearArchivo("imagenes", "valle-en-la-manana.svg", 1.1 * MB, paisaje(1), ayer - 600);
+crearArchivo("transcripciones", "entrevista.srt", 4200, undefined, ayer);
+crearArchivo("voz", "saludo-del-canal.wav", 96000, wav(6, 2), ayer + 3600);
+
+const voces = [
+  { id: "dora", nombre: "Dora", idioma: "es", origen: "modelo", modelo_id: "kokoro" },
+  { id: "alex", nombre: "Alex", idioma: "es", origen: "modelo", modelo_id: "kokoro" },
+  { id: "claudia", nombre: "Claudia", idioma: "es", origen: "modelo", modelo_id: "piper-es" },
+];
+let ajustesActuales = { donde_visual: "auto", token_hf: "", tema: "sistema", bienvenida_vista: false, lateral_plegado: false };
+
+// ---------- trabajos ----------
+const trabajos = [];
+const oyentes = [];
+const vivo = (t) => t.estado === "en_marcha" || t.estado === "en_cola";
+const avisar = (t) => { const { _hacer, _paso, ...publico } = t; oyentes.forEach((f) => f(structuredClone(publico))); };
+
+function encolar(tipo, titulo, segundos, hacer, modelo_id) {
+  const t = { id: `t${++serie}`, tipo, titulo, estado: "en_cola", progreso: 0, mensaje: "En la fila", resultado: null, error: null, modelo_id, _hacer: hacer, _paso: 0.2 / segundos };
+  trabajos.push(t);
+  setTimeout(() => { avisar(t); }, 0);
+  return t.id;
+}
+
+setInterval(() => {
+  for (const [es, cupo] of [[(t) => t.tipo === "descarga", 2], [(t) => t.tipo !== "descarga", 1]]) {
+    let libres = cupo - trabajos.filter((t) => es(t) && t.estado === "en_marcha").length;
+    for (const t of trabajos) if (libres > 0 && es(t) && t.estado === "en_cola") { t.estado = "en_marcha"; libres--; }
+  }
+  for (const t of trabajos.filter((x) => x.estado === "en_marcha")) {
+    t.progreso = Math.min(1, t.progreso + t._paso);
+    t.mensaje = t.tipo === "descarga" ? "Descargando" : t.progreso < 0.25 ? "Cargando la IA" : "Creando";
+    if (t.tipo === "descarga") parciales.set(t.modelo_id, Math.round(bytesDe(MODELOS.find((x) => x.id === t.modelo_id)) * t.progreso));
+    if (t.progreso >= 1) {
+      t.estado = "listo";
+      t.resultado = t._hacer();
+    }
+    avisar(t);
+  }
+}, 200);
+
+const modeloDe = (id) => MODELOS.find((x) => x.id === id);
+const corto = (s) => (s.length > 40 ? `${s.slice(0, 40)}…` : s);
+const base = (ruta) => ruta.split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
+
+const COMANDOS = {
+  equipo: () => equipo,
+  biblioteca,
+  descargar({ id }) {
+    const x = modeloDe(id);
+    const ya = trabajos.find((t) => t.tipo === "descarga" && t.modelo_id === id && vivo(t));
+    if (ya) return ya.id;
+    const tid = encolar("descarga", `Descargando ${x.nombre}`, Math.min(40, 6 + bytesDe(x) / GB * 2), () => {
+      instalados.add(id);
+      parciales.delete(id);
+      return { archivos: [] };
+    }, id);
+    const t = trabajos.at(-1);
+    t.progreso = (parciales.get(id) || 0) / bytesDe(x);
+    return tid;
+  },
+  pausar_descarga({ id }) {
+    for (const t of trabajos) if (t.modelo_id === id && t.tipo === "descarga" && vivo(t)) { t.estado = "pausado"; avisar(t); }
+  },
+  borrar_modelo({ id }) { instalados.delete(id); parciales.delete(id); },
+  elegir_modelo({ apartado, id }) { elegidos[apartado] = id; },
+  inspeccionar_hf({ enlace }) {
+    const r = /huggingface\.co\/([^/\s]+\/[^/\s?#]+)/.exec(enlace);
+    if (!r) throw "Ese enlace no es de un modelo de Hugging Face. Debe verse como https://huggingface.co/autor/modelo.";
+    return { repo: r[1], licencia: "apache-2.0", archivos: [
+      { ruta: "modelo-q8.gguf", bytes: 6.4 * GB, compatible: true, motivo: "" },
+      { ruta: "modelo-q4.gguf", bytes: 3.6 * GB, compatible: true, motivo: "" },
+      { ruta: "pytorch_model.bin", bytes: 12 * GB, compatible: false, motivo: "Formato de Python, el estudio no lo usa." },
+    ] };
+  },
+  anadir_modelo({ propuesta }) {
+    const id = `propio-${++serie}`;
+    const plantilla = MODELOS.find((x) => x.id === propuesta.familia && x.apartado === propuesta.apartado);
+    if (!plantilla) throw "Elige una familia de la lista.";
+    const x = m(id, propuesta.apartado, propuesta.nombre, "IA que añadiste tú.", [arch(`propias/${id}.gguf`, 3.6 * GB)], { motor: plantilla.motor, lic: "apache-2.0", com: false, cal: 3, vel: 3, vmin: 6, vid: 8, ram: 8, cpu: "lento" });
+    x.propia = true;
+    MODELOS.push(x);
+    if (propuesta.ruta_local) instalados.add(id);
+    return id;
+  },
+  quitar_propio({ id }) { MODELOS.splice(MODELOS.findIndex((x) => x.id === id), 1); instalados.delete(id); },
+  hablar({ peticion: p }) {
+    if (!p.texto.trim()) throw "Escribe un texto antes de generar la voz.";
+    const seg = Math.min(30, Math.max(2, p.texto.length / 14 / p.velocidad));
+    return encolar("voz", `Voz: ${corto(p.texto)}`, 5, () => ({ archivos: [crearArchivo("voz", `voz-${serie}.wav`, Math.round(seg * 48000), wav(seg, serie))] }), p.modelo_id);
+  },
+  transcribir({ peticion: p }) {
+    return encolar("transcribir", `Transcribir ${base(p.archivo)}`, 6, () => {
+      const segmentos = [
+        { inicio: 0, fin: 3.4, texto: "Hola a todos, bienvenidos a un nuevo episodio." },
+        { inicio: 3.4, fin: 7.9, texto: "Hoy vamos a platicar de cómo grabar en casa sin equipo caro." },
+        { inicio: 7.9, fin: 12.2, texto: "Lo primero es encontrar un cuarto con poco eco." },
+      ];
+      const texto = segmentos.map((s) => s.texto).join(" ");
+      return { texto, datos: { idioma: p.idioma || "es", segmentos }, archivos: [
+        crearArchivo("transcripciones", `${base(p.archivo)}.txt`, texto.length), crearArchivo("transcripciones", `${base(p.archivo)}.srt`, texto.length + 120)] };
+    }, p.modelo_id);
+  },
+  doblar({ peticion: p }) {
+    return encolar("doblar", `Doblar ${base(p.video)}`, 10, () => ({ archivos: [crearArchivo("doblajes", `${base(p.video)}-${p.idioma}.mp4`, 18 * MB, null)] }));
+  },
+  crear_imagen({ peticion: p }) {
+    return encolar("imagen", `Imagen: ${corto(p.texto)}`, 7, () => ({ archivos: [crearArchivo("imagenes", `imagen-${serie}.svg`, 1.2 * MB, paisaje(serie + 2, p.ancho, p.alto))] }), p.modelo_id);
+  },
+  crear_video({ peticion: p }) {
+    return encolar("video", `Video: ${corto(p.texto)}`, 12, () => ({ archivos: [crearArchivo("videos", `video-${serie}.mp4`, 9 * MB, null)] }), p.modelo_id);
+  },
+  trabajos: () => trabajos.map(({ _hacer, _paso, ...t }) => t),
+  carpeta_datos: () => CARPETA.replace("\\salidas", ""),
+  abrir_carpeta_datos() { throw "Con datos de ejemplo no hay carpeta que abrir."; },
+  cancelar({ id }) {
+    const t = trabajos.find((x) => x.id === id);
+    if (t && vivo(t)) { t.estado = "cancelado"; avisar(t); }
+  },
+  voces: () => voces,
+  guardar_voz({ peticion: p }) {
+    const id = `voz-${++serie}`;
+    voces.push({ id, nombre: p.nombre, idioma: p.idioma, origen: "clonada" });
+    return id;
+  },
+  borrar_voz({ id }) { voces.splice(voces.findIndex((v) => v.id === id), 1); },
+  archivos: () => archivos,
+  abrir_archivo() { throw "Con datos de ejemplo no se abren archivos."; },
+  mostrar_en_carpeta() { throw "Con datos de ejemplo no hay carpeta que mostrar."; },
+  borrar_archivo({ ruta }) { archivos.splice(archivos.findIndex((a) => a.ruta === ruta), 1); },
+  abrir_enlace({ url }) { window.open(url, "_blank", "noopener"); },
+  ajustes: () => ajustesActuales,
+  guardar_ajustes({ ajustes }) { ajustesActuales = { ...ajustes }; },
+};
+
+export async function invocar(comando, args = {}) {
+  await new Promise((ok) => setTimeout(ok, 40));
+  if (!COMANDOS[comando]) throw `Comando desconocido: ${comando}`;
+  const r = COMANDOS[comando](args);
+  return r === undefined ? null : structuredClone(r);
+}
+export const alTrabajo = (cb) => { oyentes.push(cb); };
+
+const EJEMPLOS = { wav: "mi-voz.wav", mp3: "mi-voz.wav", mp4: "mi-video.mp4", png: "foto.svg", gguf: "mi-modelo-sdxl.gguf" };
+export async function elegirArchivo(filtros) {
+  const ext = filtros?.[0]?.extensions || [];
+  const nombre = EJEMPLOS[ext.find((e) => EJEMPLOS[e])] || "archivo.wav";
+  return registrarSoltado(nombre);
+}
+export function registrarSoltado(nombre) {
+  const ruta = `C:\\Users\\Tú\\Documents\\${nombre}`;
+  if (/\.(wav|mp3|m4a|flac|ogg)$/i.test(nombre)) urls.set(ruta, wav(9, 3));
+  else if (/\.(png|jpe?g|webp|svg)$/i.test(nombre)) urls.set(ruta, paisaje(2));
+  return ruta;
+}
+export const urlDe = (ruta) => urls.get(ruta) ?? null;

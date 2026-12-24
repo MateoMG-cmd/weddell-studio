@@ -1,0 +1,51 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Weddell Rustudio",
+  "mainBinaryName": "weddell-rustudio",
+  "version": "2.0.0",
+  "identifier": "lat.weddell.rustudio",
+  "build": { "frontendDist": "../interfaz" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "main",
+        "title": "Weddell Rustudio",
+        "width": 1180,
+        "height": 780,
+        "minWidth": 720,
+        "minHeight": 540,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' asset: http://asset.localhost ipc: http://ipc.localhost; img-src 'self' data: asset: http://asset.localhost; media-src 'self' asset: http://asset.localhost; style-src 'self'; font-src 'self'; object-src 'none'; frame-src 'none'",
+      "assetProtocol": { "enable": true, "scope": [] }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "Weddell",
+    "homepage": "https://weddell.lat",
+    "category": "Productivity",
+    "shortDescription": "Voz, texto, imágenes y video con IA en tu equipo",
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "resources": { "../LICENSE": "LICENCIA.txt", "LICENCIAS-TERCEROS.txt": "LICENCIAS-TERCEROS.txt" },
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper" },
+      "nsis": {
+        "installMode": "currentUser",
+        "languages": ["SpanishInternational", "Spanish"],
+        "displayLanguageSelector": false,
+        "installerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}

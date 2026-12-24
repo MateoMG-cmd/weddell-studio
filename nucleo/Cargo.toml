@@ -1,0 +1,35 @@
+[package]
+name = "weddell-nucleo"
+version = "2.0.0"
+edition = "2021"
+license = "MIT"
+description = "Núcleo de Weddell Rustudio: equipo, catálogo, recomendador y descargas"
+
+[dependencies]
+bzip2 = "0.6"
+dirs = "6"
+flate2 = "1"
+futures-util = "0.3"
+liblzma = { version = "0.4", features = ["static"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots", "stream", "multipart"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sherpa-onnx = "2.0.4"
+sysinfo = "0.37"
+tar = "0.4"
+tokio = { version = "1", features = ["fs", "io-util", "macros", "net", "process", "rt-multi-thread", "sync", "time"] }
+tokio-util = "0.7"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Direct3D", "Win32_Graphics_Direct3D12", "Win32_Graphics_Dxgi", "Win32_Graphics_Dxgi_Common", "Win32_Security", "Win32_System_JobObjects", "Win32_System_SystemInformation"] }
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+# Imita a los motores en las pruebas; la app no lo incluye.
+[[bin]]
+name = "motor-falso"
+path = "src/bin/motor_falso.rs"
+test = false

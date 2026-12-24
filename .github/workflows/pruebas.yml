@@ -3,18 +3,44 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
 jobs:
-  pruebas:
+  paquetes:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        # Ubuntu 22.04 para que la app arranque con una glibc antigua;
+        # macos-latest es Apple Silicon.
+        os: [windows-latest, ubuntu-22.04, macos-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-python@v6
+      - name: Bibliotecas de Tauri y FFmpeg (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev libssl-dev \
+            libayatana-appindicator3-dev librsvg2-dev patchelf libfuse2 ffmpeg
+      - name: FFmpeg para las pruebas (macOS)
+        if: runner.os == 'macOS'
+        run: brew install ffmpeg
+      - name: Pruebas
+        run: cargo test --workspace --locked
+      - name: Herramienta de Tauri
+        run: cargo install tauri-cli --version 2.13.1 --locked
+      - name: Paquetes de instalación
+        working-directory: app
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: cargo tauri build -- --locked
+      - uses: actions/upload-artifact@v4
         with:
-          python-version: "3.12"
-      - run: pip install numpy soundfile pytest
-      - run: python -m pytest -q tests
-      - run: python -m py_compile app.py motor_qwen.py motor_visual.py
+          name: weddell-rustudio-${{ runner.os }}
+          if-no-files-found: error
+          path: |
+            target/release/bundle/nsis/*.exe
+            target/release/bundle/deb/*.deb
+            target/release/bundle/appimage/*.AppImage
+            target/release/bundle/dmg/*.dmg
