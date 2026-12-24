@@ -3,7 +3,7 @@
 <p align="center"><strong>Voz, imagen y video con IA en tu computadora.</strong><br>
 La app mira tu equipo y te dice qué IA le va mejor. Gratis y de código abierto.</p>
 
-> **En desarrollo.** Weddell Rustudio es la versión nueva de Weddell Studio, hecha en Rust. Todavía no tiene instalador publicado. La versión anterior, Weddell Studio 1.2.0, sigue disponible para Windows, Mac y Linux en [Releases](https://github.com/MateoMG-cmd/weddell-studio/releases/tag/v1.2.0), y su código está en la rama [v1](https://github.com/MateoMG-cmd/weddell-studio/tree/v1).
+> **En desarrollo.** Weddell Rustudio es la versión nueva de Weddell Studio, hecha en Rust. Todavía no tiene instalador publicado. La versión anterior, Weddell Studio 1.2.0, sigue disponible para Windows, Mac y Linux en [Releases](https://github.com/MateoMG-cmd/weddell-rustudio/releases/tag/v1.2.0), y su código está en la rama [v1](https://github.com/MateoMG-cmd/weddell-rustudio/tree/v1).
 
 ![Pantalla de inicio con las IA recomendadas para el equipo](docs/v2/inicio.png)
 
@@ -73,8 +73,8 @@ Lo que haces en tu equipo se queda en tu equipo, y la app no envía estadística
 Necesitas [Rust](https://rustup.rs) y, en Windows, las herramientas de compilación de C++ de Visual Studio.
 
 ```powershell
-git clone https://github.com/MateoMG-cmd/weddell-studio.git
-cd weddell-studio
+git clone https://github.com/MateoMG-cmd/weddell-rustudio.git
+cd weddell-rustudio
 cargo test --workspace
 cargo run -p weddell-rustudio
 ```
@@ -96,6 +96,6 @@ El diseño está explicado en [docs/diseno](docs/diseno/2026-12-23-weddell-studi
 
 ## Ayuda y licencia
 
-¿Algo falla o falta una IA? Abre un [Issue](https://github.com/MateoMG-cmd/weddell-studio/issues) e incluye tu tarjeta de video y cuánta RAM tienes.
+¿Algo falla o falta una IA? Abre un [Issue](https://github.com/MateoMG-cmd/weddell-rustudio/issues) e incluye tu tarjeta de video y cuánta RAM tienes.
 
 [MIT](LICENSE) · Hecho por [Weddell Technologies](https://weddell.lat)

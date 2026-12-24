@@ -17,7 +17,7 @@ principal() {
   fi
   echo "  Descargando Weddell Studio 1.x en: $destino"
   tmp="$(mktemp -d)"
-  curl -fsSL "https://github.com/MateoMG-cmd/weddell-studio/archive/refs/heads/v1.tar.gz" | tar xz --strip-components=1 -C "$tmp"
+  curl -fsSL "https://github.com/MateoMG-cmd/weddell-rustudio/archive/refs/heads/v1.tar.gz" | tar xz --strip-components=1 -C "$tmp"
   [ -f "$tmp/app.py" ] || { echo "  La descarga llegó incompleta." >&2; exit 1; }
   mkdir -p "$destino"
   cp -R "$tmp"/. "$destino"/
