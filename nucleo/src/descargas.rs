@@ -15,7 +15,7 @@ use tokio::sync::OwnedMutexGuard;
 
 use crate::catalogo::{variantes_necesarias, Archivo, Catalogo, Modelo, Motor, Variante};
 use crate::equipo::{disco_libre, Equipo};
-use crate::motores::ffmpeg_del_sistema;
+use crate::motores::{ffmpeg, ffmpeg_del_sistema};
 use crate::rutas::{escribir_seguro, Rutas};
 use crate::trabajos::Contexto;
 use crate::{Error, Resultado};
@@ -340,6 +340,41 @@ impl Descargador {
             .filter(|(m, v)| !motor_instalado(rutas, m, v))
             .collect();
         let remotos: Vec<&Archivo> = modelo.archivos.iter().filter(|a| !a.es_local()).collect();
+        let falta = falta_para(rutas, catalogo, modelo, equipo);
+        self.bajar(rutas, pendientes, remotos, falta, ctx).await
+    }
+
+    /// Instala solo FFmpeg, con las mismas garantías que un modelo.
+    pub async fn ffmpeg(
+        &self,
+        rutas: &Rutas,
+        catalogo: &Catalogo,
+        equipo: &Equipo,
+        ctx: &Contexto,
+    ) -> Resultado<()> {
+        if ffmpeg_del_sistema().is_some() {
+            return Ok(());
+        }
+        let (motor, variantes) = motor_ffmpeg(catalogo, equipo)?;
+        let pendientes: Vec<(&Motor, &Variante)> = variantes
+            .iter()
+            .map(|v| (motor, *v))
+            .filter(|(m, v)| !motor_instalado(rutas, m, v))
+            .collect();
+        let falta = falta_ffmpeg(rutas, catalogo, equipo);
+        self.bajar(rutas, pendientes, Vec::new(), falta, ctx).await
+    }
+
+    /// Instala los motores y baja los archivos, con un solo progreso. `falta`
+    /// son los bytes que quedan por bajar.
+    async fn bajar(
+        &self,
+        rutas: &Rutas,
+        pendientes: Vec<(&Motor, &Variante)>,
+        remotos: Vec<&Archivo>,
+        falta: u64,
+        ctx: &Contexto,
+    ) -> Resultado<()> {
         let bytes_motor: u64 = pendientes
             .iter()
             .flat_map(|(_, v)| &v.archivos)
@@ -347,8 +382,7 @@ impl Descargador {
             .sum();
         let total = bytes_motor + remotos.iter().map(|a| a.bytes).sum::<u64>();
         // El motor ocupa además su contenido ya descomprimido.
-        let falta = falta_para(rutas, catalogo, modelo, equipo) + bytes_motor * 2;
-        comprobar_espacio(self.libre, &rutas.modelos(), falta)?;
+        comprobar_espacio(self.libre, &rutas.modelos(), falta + bytes_motor * 2)?;
 
         let mut hecho = 0;
         let informar = |bytes: u64| {
@@ -478,16 +512,41 @@ pub fn motores_necesarios<'a>(
         if motor.integrado || (motor.id == "ffmpeg" && ffmpeg_del_sistema().is_some()) {
             continue;
         }
-        let variantes = variantes_necesarias(motor, equipo);
-        if variantes.is_empty() {
-            return Err(Error::nuevo(format!(
-                "{} todavía no está disponible para tu sistema.",
-                motor.nombre
-            )));
-        }
-        lista.push((motor, variantes));
+        lista.push((motor, variantes_de(motor, equipo)?));
     }
     Ok(lista)
+}
+
+/// Las variantes de un motor para este equipo; falla si no hay ninguna.
+fn variantes_de<'a>(motor: &'a Motor, equipo: &Equipo) -> Resultado<Vec<&'a Variante>> {
+    let variantes = variantes_necesarias(motor, equipo);
+    if variantes.is_empty() {
+        return Err(Error::nuevo(format!(
+            "{} todavía no está disponible para tu sistema.",
+            motor.nombre
+        )));
+    }
+    Ok(variantes)
+}
+
+fn motor_ffmpeg<'a>(
+    catalogo: &'a Catalogo,
+    equipo: &Equipo,
+) -> Resultado<(&'a Motor, Vec<&'a Variante>)> {
+    let motor = catalogo
+        .motor("ffmpeg")
+        .ok_or_else(|| Error::nuevo("FFmpeg no está disponible."))?;
+    Ok((motor, variantes_de(motor, equipo)?))
+}
+
+/// Bytes que hay que bajar para tener FFmpeg; 0 si ya se puede usar.
+pub fn falta_ffmpeg(rutas: &Rutas, catalogo: &Catalogo, equipo: &Equipo) -> u64 {
+    if ffmpeg(rutas, catalogo, equipo).is_ok() {
+        return 0;
+    }
+    let lista = motor_ffmpeg(catalogo, equipo).into_iter().collect();
+    let (total, hay) = bytes_de(rutas, lista);
+    total.saturating_sub(hay)
 }
 
 /// Bytes de los motores de un modelo: (todos, ya en disco).
@@ -497,8 +556,13 @@ pub fn bytes_de_motores(
     modelo: &Modelo,
     equipo: &Equipo,
 ) -> (u64, u64) {
+    let motores = motores_necesarios(catalogo, modelo, equipo).unwrap_or_default();
+    bytes_de(rutas, motores)
+}
+
+fn bytes_de(rutas: &Rutas, motores: Vec<(&Motor, Vec<&Variante>)>) -> (u64, u64) {
     let (mut total, mut hay) = (0, 0);
-    for (motor, variantes) in motores_necesarios(catalogo, modelo, equipo).unwrap_or_default() {
+    for (motor, variantes) in motores {
         for v in variantes {
             let instalado = motor_instalado(rutas, motor, v);
             for a in &v.archivos {

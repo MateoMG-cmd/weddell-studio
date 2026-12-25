@@ -5,8 +5,10 @@ use std::path::PathBuf;
 use serde_json::json;
 use weddell_nucleo::catalogo::{Apartado, Catalogo};
 use weddell_nucleo::equipo;
+use weddell_nucleo::historial;
 use weddell_nucleo::motores::ffmpeg_del_sistema;
 use weddell_nucleo::rutas::Rutas;
+use weddell_nucleo::tareas::muestra::{muestra, PeticionMuestra};
 use weddell_nucleo::tareas::{clonar, doblar, imagen, traducir, transcribir, video, voz, Entorno};
 use weddell_nucleo::trabajos::Contexto;
 
@@ -130,6 +132,75 @@ async fn voz_en_un_proceso_hijo() {
         .await
         .unwrap();
     env.voz.cerrar();
+
+    // Cada audio deja su historial; el que falló, no.
+    let lista = historial::listar(&env.rutas).unwrap();
+    assert_eq!(lista.len(), 2);
+    let primero = lista.iter().find(|a| a.ruta == r.archivos[0]).unwrap();
+    assert_eq!(primero.texto.as_deref(), Some("Hola, ¿qué tal?"));
+    assert_eq!(primero.voz.as_deref(), Some("sid-0"));
+    assert_eq!(primero.voz_nombre.as_deref(), Some("Voz 1"));
+    assert_eq!(primero.idioma.as_deref(), Some("es"));
+    assert_eq!(primero.velocidad, Some(1.0));
+    assert_eq!(primero.modelo_id.as_deref(), Some("voz"));
+}
+
+fn pedir_muestra(voz: &str, idioma: Option<&str>) -> PeticionMuestra {
+    PeticionMuestra {
+        voz: voz.into(),
+        idioma: idioma.map(Into::into),
+        modelo_id: None,
+    }
+}
+
+#[tokio::test]
+async fn muestra_de_cada_voz_una_sola_vez() {
+    let env = entorno("muestra");
+    let r = muestra(&env, pedir_muestra("sid-3", None)).await.unwrap();
+    assert_eq!(r, env.rutas.base().join("muestras").join("voz-sid-3-es.wav"));
+    assert!(std::fs::metadata(&r).unwrap().len() > 44);
+    // La segunda vez no se regenera: queda lo que haya en disco.
+    std::fs::write(&r, b"la de antes").unwrap();
+    assert_eq!(muestra(&env, pedir_muestra("sid-3", Some(""))).await.unwrap(), r);
+    assert_eq!(std::fs::read(&r).unwrap(), b"la de antes");
+    for mala in ["../x", "sid-10", "sid-3/../x", "v123"] {
+        assert!(muestra(&env, pedir_muestra(mala, None)).await.is_err(), "{mala}");
+    }
+    // El modelo de mentira solo habla es y en.
+    for idioma in ["fr", "../x"] {
+        let e = muestra(&env, pedir_muestra("sid-0", Some(idioma))).await.unwrap_err();
+        assert!(e.to_string().contains("idioma"), "{e}");
+    }
+    env.voz.cerrar();
+}
+
+#[tokio::test]
+async fn guardar_mp3_junto_al_wav() {
+    con_ffmpeg!();
+    let env = entorno("mp3");
+    let wav = env.rutas.salida("voz").join("canción de año.wav");
+    weddell_nucleo::medios::escribir_wav(&wav, &vec![0.1; 24000], 24000).unwrap();
+    let ctx = Contexto::suelto();
+    let mp3 = historial::guardar_mp3(&env, &wav, &ctx).await.unwrap();
+    assert_eq!(mp3, wav.with_extension("mp3"));
+    assert!(std::fs::metadata(&mp3).unwrap().len() > 0);
+    let info = std::process::Command::new(ffmpeg_del_sistema().unwrap())
+        .args(["-hide_banner", "-i"])
+        .arg(&mp3)
+        .output()
+        .unwrap();
+    let info = String::from_utf8_lossy(&info.stderr).into_owned();
+    assert!(info.contains("mp3") && info.contains("192 kb/s"), "{info}");
+    // Si ya existe no se rehace.
+    std::fs::write(&mp3, b"el de antes").unwrap();
+    assert_eq!(historial::guardar_mp3(&env, &wav, &ctx).await.unwrap(), mp3);
+    assert_eq!(std::fs::read(&mp3).unwrap(), b"el de antes");
+    assert_eq!(historial::listar(&env.rutas).unwrap()[0].mp3, Some(mp3.clone()));
+
+    let fuera = audio(&env, "fuera.wav", 1);
+    assert!(historial::guardar_mp3(&env, &fuera, &ctx).await.is_err());
+    assert!(!fuera.with_extension("mp3").exists());
+    assert!(historial::guardar_mp3(&env, &mp3, &ctx).await.is_err());
 }
 
 #[tokio::test]
@@ -224,6 +295,15 @@ async fn clonar_guarda_el_permiso_y_marca_el_resultado() {
     let nombre = r.archivos[0].file_name().unwrap().to_string_lossy().into_owned();
     assert!(nombre.starts_with(clonar::PREFIJO), "{nombre}");
     assert_eq!(r.datos.unwrap()["clonada"], true);
+    let lista = historial::listar(&env.rutas).unwrap();
+    assert_eq!(lista[0].texto.as_deref(), Some("Canción en español"));
+    assert_eq!(lista[0].voz.as_deref(), Some(id.as_str()));
+    assert_eq!(lista[0].voz_nombre.as_deref(), Some("Mi voz"));
+    // El pedido traía el modelo de voz; queda anotado el que clonó.
+    assert_eq!(lista[0].modelo_id.as_deref(), Some("clon"));
+    // La muestra de una voz clonada es su audio de referencia.
+    assert_eq!(muestra(&env, pedir_muestra(&id, Some("fr"))).await.unwrap(), guardada);
+    assert!(clonar::voces(&env).iter().all(|v| v.tono.is_some() == (v.origen == "modelo")));
     let pedido = std::fs::read_to_string(env.rutas.voces().join("ultimo-pedido.json")).unwrap();
     assert!(pedido.contains("Canción en español") && pedido.contains("consent_attestation"));
     assert!(!pedido.contains("spoken_disclaimer"));

@@ -6,6 +6,7 @@ pub mod catalogo;
 pub mod descargas;
 pub mod equipo;
 mod error;
+pub mod historial;
 pub mod medios;
 pub mod motores;
 pub mod novedades;

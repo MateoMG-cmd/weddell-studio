@@ -16,6 +16,7 @@ use tokio::sync::Mutex;
 use super::{resultado, Entorno};
 use crate::catalogo::{Apartado, Modelo};
 use crate::descargas::carpeta_de_paquete;
+use crate::historial;
 use crate::medios::{escribir_wav, mover, nombre_libre};
 use crate::motores::{comando, registrar, vigilar, Temporal};
 use crate::rutas::Rutas;
@@ -374,6 +375,20 @@ pub fn sid(voz: Option<&str>) -> Option<u32> {
     }
 }
 
+/// El nombre con el que se ve una voz del modelo.
+pub(crate) fn nombre_voz(sid: u32) -> String {
+    format!("Voz {}", sid + 1)
+}
+
+/// `femenina` o `masculina`, medido por el tono (ver `tests/reales.rs`).
+pub(crate) fn tono(sid: u32) -> &'static str {
+    if sid < 5 {
+        "femenina"
+    } else {
+        "masculina"
+    }
+}
+
 pub fn revisar_texto(texto: &str) -> Resultado<()> {
     if texto.trim().is_empty() {
         return Err(Error::nuevo("Escribe un texto antes de generar la voz."));
@@ -400,11 +415,12 @@ pub async fn hablar(env: Entorno, p: Peticion, ctx: Contexto) -> Resultado<Resul
     ctx.progreso(None, "Cargando la voz…");
     let temporal = Temporal::nueva(&env.rutas)?;
     let provisional = temporal.ruta().join("voz.wav");
+    let velocidad = p.velocidad.unwrap_or(1.0).clamp(0.5, 2.0);
     let pedido = Pedido {
         modelo: carpeta_modelo(&env.rutas, modelo)?,
-        idioma,
+        idioma: idioma.clone(),
         sid,
-        velocidad: p.velocidad.unwrap_or(1.0).clamp(0.5, 2.0),
+        velocidad,
         pasos: 8,
         grupos: vec![Grupo {
             partes: trozos(&p.texto, 260),
@@ -421,6 +437,15 @@ pub async fn hablar(env: Entorno, p: Peticion, ctx: Contexto) -> Resultado<Resul
         .await?;
     let destino = nombre_libre(&env.rutas.salida("voz"), "voz", "wav");
     mover(&provisional, &destino)?;
+    let datos = historial::Datos {
+        texto: p.texto,
+        idioma,
+        voz: format!("sid-{sid}"),
+        voz_nombre: nombre_voz(sid),
+        velocidad,
+        modelo_id: modelo.id.clone(),
+    };
+    historial::anotar(&env.rutas, &destino, &datos);
     Ok(resultado(vec![destino], None, Default::default(), Vec::new()))
 }
 

@@ -8,6 +8,7 @@ export const estado = {
   trabajos: new Map(),
   voces: [],
   archivos: [],
+  historial: [], // audios de Texto a voz, lo más nuevo primero
   novedad: null, // versión más nueva de la app: { version, enlace }
   ajustes: { donde_visual: "auto", token_hf: "", tema: "sistema", bienvenida_vista: true },
 };
@@ -28,6 +29,7 @@ export async function refrescar(...que) {
     voces: async () => { estado.voces = await invocar("voces"); },
     archivos: async () => { estado.archivos = await invocar("archivos"); },
     ajustes: async () => { estado.ajustes = await invocar("ajustes"); },
+    historial: async () => { estado.historial = await invocar("historial_voz"); },
   };
   await Promise.all(que.map((q) => fuentes[q]()));
   emitir();
@@ -59,6 +61,8 @@ export async function iniciar() {
       esperas.get(t.id)?.(t);
       esperas.delete(t.id);
       refrescar(...(t.tipo === "descarga" ? ["modelos", "equipo", "voces"] : ["archivos"])).catch(() => {});
+      // Aparte: si el historial falla, lo demás se actualiza igual.
+      if (t.tipo === "voz" || t.tipo === "clonar") refrescar("historial").catch(() => {});
     } else if (t.tipo === "descarga" && antes !== t.estado) {
       refrescar("modelos").catch(() => {});
     }
@@ -68,6 +72,7 @@ export async function iniciar() {
     await refrescar("equipo", "modelos", "voces", "archivos", "ajustes");
     for (const t of await invocar("trabajos")) if (!estado.trabajos.has(t.id)) estado.trabajos.set(t.id, t);
     estado.listo = true;
+    refrescar("historial").catch(() => {});
   } catch (e) {
     estado.error = String(e?.message || e);
   }

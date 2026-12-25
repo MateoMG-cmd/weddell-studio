@@ -39,7 +39,7 @@ function fila(a) {
       clase: "solo-icono discreto peligro", icono: "borrar", title: "Borrar", "aria-label": `Borrar ${a.nombre}`,
       onclick: async () => {
         const si = await confirmar({ titulo: "¿Borrar este archivo?", mensaje: `«${a.nombre}» se borra de tu equipo y libera ${tamano(a.bytes)}. No se puede recuperar.`, accion: "Borrar", peligro: true });
-        if (si) await intentar(async () => { await invocar("borrar_archivo", { ruta: a.ruta }); await refrescar("archivos", "equipo"); });
+        if (si) await intentar(async () => { await invocar("borrar_archivo", { ruta: a.ruta }); await refrescar("archivos", "equipo"); refrescar("historial").catch(() => {}); });
       },
     }));
   const nodo = el("li", { class: "archivo" }, miniatura, el("div", {}, el("p", { class: "archivo-nombre", text: a.nombre }), esClonada(a.ruta) ? etiquetaClon() : null, info), acciones, extra);

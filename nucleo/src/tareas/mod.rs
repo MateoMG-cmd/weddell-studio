@@ -3,6 +3,7 @@
 pub mod clonar;
 pub mod doblar;
 pub mod imagen;
+pub mod muestra;
 pub mod traducir;
 pub mod transcribir;
 pub mod video;

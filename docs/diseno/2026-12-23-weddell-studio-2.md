@@ -75,7 +75,10 @@ anadir_modelo(propuesta:{nombre, apartado, familia, archivo_url|ruta_local}) -> 
 hablar({texto, idioma, voz, velocidad, modelo_id?}) · transcribir({archivo, idioma|null, nombres|null, modelo_id?}) · corregir_transcripcion(ruta, segmentos) -> {texto, segmentos}
 doblar({video, idioma, voz|null, conservar_fondo, modelo_id?}) · crear_imagen({texto, estilo, ancho, alto, pasos?, semilla?, donde:"pc|nube", modelo_id?})
 crear_video({imagen|null, texto, segundos, pasos?, donde, modelo_id?})      todos -> trabajo_id
-trabajos() · cancelar(id) · voces() -> [{id, nombre, idioma, origen:"modelo|clonada", modelo_id?}] · guardar_voz({nombre, audio, texto_ref, idioma, consentimiento}) · borrar_voz(id)
+trabajos() · cancelar(id) · voces() -> [{id, nombre, idioma, origen:"modelo|clonada", modelo_id?, tono?:"femenina|masculina"}] · guardar_voz({nombre, audio, texto_ref, idioma, consentimiento}) · borrar_voz(id)
+historial_voz() -> [{ruta, nombre, fecha, bytes, mp3|null, texto, idioma, voz, voz_nombre, velocidad, modelo_id}]   (datos en historial/<wav>.json; null si no hay)
+muestra_voz({voz, idioma, modelo_id?}) -> ruta WAV (se guarda en muestras/; la clonada da su referencia)
+mp3_disponible() -> {listo, bytes} · descargar_mp3() -> trabajo_id · guardar_mp3(ruta) -> ruta del MP3 (192 kbps, junto al WAV)
 archivos() -> [{ruta, nombre, tipo, bytes, fecha}] · abrir_archivo(ruta) · mostrar_en_carpeta(ruta) · borrar_archivo(ruta) · abrir_enlace(url)
 ajustes() · guardar_ajustes(ajustes:{donde_visual:"auto|pc|nube", token_hf, tema:"sistema|claro|oscuro", bienvenida_vista, lateral_plegado, sin_avisos_version}) · buscar_version() -> {version, enlace}|null
 carpeta_datos() -> ruta · abrir_carpeta_datos()

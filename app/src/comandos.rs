@@ -12,10 +12,12 @@ use weddell_nucleo::archivos::{self as creaciones, ArchivoUsuario};
 use weddell_nucleo::catalogo::{Apartado, Catalogo, Modelo};
 use weddell_nucleo::descargas::{self, Descargador};
 use weddell_nucleo::equipo::{self, Equipo};
+use weddell_nucleo::historial;
 use weddell_nucleo::novedades::{self, Novedad};
 use weddell_nucleo::propias::{self, Hf, Propuesta, RepoHf};
 use weddell_nucleo::recomendador::{self, Evaluacion};
 use weddell_nucleo::rutas::Rutas;
+use weddell_nucleo::tareas::muestra::{self, PeticionMuestra};
 use weddell_nucleo::tareas::{clonar, doblar, imagen, transcribir as texto, video, voz, Entorno};
 use weddell_nucleo::trabajos::{Contexto, ResultadoTrabajo, TipoTrabajo, Trabajo, Trabajos};
 
@@ -360,6 +362,66 @@ pub async fn guardar_voz(
 #[tauri::command]
 pub fn borrar_voz(estado: State<'_, Estado>, id: String) -> Respuesta<()> {
     clonar::borrar_voz(&estado.rutas, &id).map_err(error)
+}
+
+#[tauri::command]
+pub async fn muestra_voz(
+    estado: State<'_, Estado>,
+    peticion: PeticionMuestra,
+) -> Respuesta<PathBuf> {
+    let env = estado.entorno();
+    muestra::muestra(&env, peticion).await.map_err(error)
+}
+
+// ---------- historial y MP3 ----------
+
+#[tauri::command(async)]
+pub fn historial_voz(estado: State<'_, Estado>) -> Respuesta<Vec<historial::Audio>> {
+    historial::listar(&estado.rutas).map_err(error)
+}
+
+#[derive(Serialize)]
+pub struct Mp3 {
+    listo: bool,
+    bytes: u64,
+}
+
+#[tauri::command(async)]
+pub fn mp3_disponible(estado: State<'_, Estado>) -> Mp3 {
+    let env = estado.entorno();
+    Mp3 {
+        listo: env.ffmpeg().is_ok(),
+        bytes: descargas::falta_ffmpeg(&env.rutas, &env.catalogo, &env.equipo),
+    }
+}
+
+const TITULO_FFMPEG: &str = "Descargando FFmpeg para MP3";
+
+#[tauri::command]
+pub fn descargar_mp3(estado: State<'_, Estado>) -> Respuesta<String> {
+    let en_marcha = estado.trabajos.listar().into_iter().find(|t| {
+        t.tipo == TipoTrabajo::Descarga && !t.estado.terminado() && t.titulo == TITULO_FFMPEG
+    });
+    if let Some(ya) = en_marcha {
+        return Ok(ya.id);
+    }
+    let token = estado.ajustes().token_hf.clone();
+    let descargador = Descargador::nuevo(&token).map_err(error)?;
+    let tipo = TipoTrabajo::Descarga;
+    Ok(encolar(&estado, tipo, TITULO_FFMPEG.into(), None, move |env, ctx| async move {
+        descargador
+            .ffmpeg(&env.rutas, &env.catalogo, &env.equipo, &ctx)
+            .await?;
+        Ok(ResultadoTrabajo::default())
+    }))
+}
+
+#[tauri::command]
+pub async fn guardar_mp3(estado: State<'_, Estado>, ruta: PathBuf) -> Respuesta<PathBuf> {
+    let env = estado.entorno();
+    historial::guardar_mp3(&env, &ruta, &Contexto::suelto())
+        .await
+        .map_err(error)
 }
 
 // ---------- archivos ----------

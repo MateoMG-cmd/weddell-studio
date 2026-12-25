@@ -88,7 +88,7 @@ const biblioteca = () => MODELOS.map((x) => ({
 const urls = new Map();
 const CARPETA = "C:\\Users\\Tú\\AppData\\Local\\WeddellRustudio\\salidas";
 
-function wav(segundos, semilla = 1) {
+function wav(segundos, semilla = 1, tono = 150) {
   const fr = 8000;
   const total = Math.floor(fr * segundos);
   const buf = new DataView(new ArrayBuffer(44 + total * 2));
@@ -101,7 +101,7 @@ function wav(segundos, semilla = 1) {
     const t = i / fr;
     const silaba = Math.abs(Math.sin(t * 9 + Math.sin(t * 2.3 + semilla) * 2));
     const frase = Math.max(0, Math.sin(t * 1.7 + semilla) + 0.75) / 1.75;
-    buf.setInt16(44 + i * 2, Math.sin(2 * Math.PI * (150 + 40 * Math.sin(t * 3)) * t) * silaba * frase * 5000, true);
+    buf.setInt16(44 + i * 2, Math.sin(2 * Math.PI * (tono + 40 * Math.sin(t * 3)) * t) * silaba * frase * 5000, true);
   }
   let bin = "";
   const bytes = new Uint8Array(buf.buffer);
@@ -129,13 +129,58 @@ const ayer = Date.now() / 1000 - 86400;
 crearArchivo("imagenes", "faro-al-atardecer.svg", 1.3 * MB, paisaje(0), ayer - 900);
 crearArchivo("imagenes", "valle-en-la-manana.svg", 1.1 * MB, paisaje(1), ayer - 600);
 crearArchivo("transcripciones", "entrevista.srt", 4200, undefined, ayer);
-crearArchivo("voz", "saludo-del-canal.wav", 96000, wav(6, 2), ayer + 3600);
 
+// Voces de la IA con su tono; las clonadas no lo llevan.
+const delModelo = (modelo_id, cuantas) => Array.from({ length: cuantas }, (_, i) =>
+  ({ id: `${modelo_id}-${i + 1}`, nombre: `Voz ${i + 1}`, idioma: "es", origen: "modelo", modelo_id, tono: i % 2 ? "masculina" : "femenina" }));
 const voces = [
-  { id: "dora", nombre: "Dora", idioma: "es", origen: "modelo", modelo_id: "kokoro" },
-  { id: "alex", nombre: "Alex", idioma: "es", origen: "modelo", modelo_id: "kokoro" },
-  { id: "claudia", nombre: "Claudia", idioma: "es", origen: "modelo", modelo_id: "piper-es" },
+  ...delModelo("kokoro", 10),
+  ...delModelo("piper-es", 3),
+  { id: "clon-1", nombre: "Mi voz", idioma: "es", origen: "clonada" },
+  { id: "clon-2", nombre: "Abuela Rosa", idioma: "es", origen: "clonada" },
 ];
+const hercios = (voz) => {
+  const i = voces.findIndex((v) => v.id === voz);
+  return (voces[i]?.tono === "masculina" ? 110 : 200) + Math.max(i, 0) * 7;
+};
+
+// ---------- historial de Texto a voz ----------
+const detalles = new Map();
+const muestras = new Map();
+let conversorMp3 = new URLSearchParams(location.search).get("mp3") !== "no";
+
+function anotar(ruta, p) {
+  const v = voces.find((x) => x.id === p.voz);
+  detalles.set(ruta, { texto: p.texto, idioma: p.idioma, voz: p.voz, voz_nombre: v?.nombre ?? null, velocidad: p.velocidad, modelo_id: p.modelo_id ?? null });
+}
+
+crearArchivo("voz", "saludo-del-canal.wav", 96000, wav(6, 2), ayer - 90000);
+[
+  "Bienvenidos a nuestro canal. Hoy les traemos tres recetas fáciles para la cena.",
+  "El pedido llegará entre las nueve y las doce de la mañana.",
+  "Recuerda tomar agua y descansar la vista cada hora.",
+  "Capítulo uno. La casa del final de la calle llevaba años cerrada, y nadie en el barrio sabía quién guardaba la llave ni por qué la luz del segundo piso se encendía algunas noches de invierno.",
+  "Gracias por llamar. En un momento te atendemos.",
+  "La junta de vecinos será el viernes a las siete.",
+  "Oferta de fin de semana: dos panes dulces por el precio de uno.",
+  "Feliz cumpleaños, abuela. Te queremos mucho.",
+  "No olvides apagar las luces antes de salir.",
+  "En este video aprenderás a sembrar albahaca en casa.",
+  "Atención: la biblioteca cierra en quince minutos.",
+].forEach((frase, i) => {
+  const voz = i === 7 ? "clon-1" : `kokoro-${(i % 10) + 1}`;
+  const nombre = `${i === 7 ? "voz-clonada-ia" : "voz"}-ejemplo-${i + 1}.wav`;
+  const ruta = crearArchivo("voz", nombre, 140000 + i * 9000, wav(3 + (i % 4), i, hercios(voz)), ayer - (10 - i) * 7200);
+  anotar(ruta, { texto: frase, idioma: "es", voz, velocidad: i === 2 ? 0.9 : 1, modelo_id: i === 7 ? "qwen3-tts" : "kokoro" });
+});
+
+const rutaMp3 = (ruta) => ruta.replace(/\.wav$/i, ".mp3");
+const historialVoz = () => archivos.filter((a) => a.tipo === "voz" && /\.wav$/i.test(a.nombre))
+  .sort((a, b) => b.fecha - a.fecha)
+  .map(({ ruta, nombre, fecha, bytes }) => ({
+    ruta, nombre, fecha, bytes, mp3: archivos.some((x) => x.ruta === rutaMp3(ruta)) ? rutaMp3(ruta) : null,
+    ...(detalles.get(ruta) || { texto: null, idioma: null, voz: null, voz_nombre: null, velocidad: null, modelo_id: null }),
+  }));
 let ajustesActuales = { donde_visual: "auto", token_hf: "", tema: "sistema", bienvenida_vista: false, lateral_plegado: false, sin_avisos_version: false };
 
 // ---------- trabajos ----------
@@ -159,7 +204,8 @@ setInterval(() => {
   for (const t of trabajos.filter((x) => x.estado === "en_marcha")) {
     t.progreso = Math.min(1, t.progreso + t._paso);
     t.mensaje = t.tipo === "descarga" ? "Descargando" : t.progreso < 0.25 ? "Cargando la IA" : "Creando";
-    if (t.tipo === "descarga") parciales.set(t.modelo_id, Math.round(bytesDe(MODELOS.find((x) => x.id === t.modelo_id)) * t.progreso));
+    const bajando = t.tipo === "descarga" && MODELOS.find((x) => x.id === t.modelo_id);
+    if (bajando) parciales.set(t.modelo_id, Math.round(bytesDe(bajando) * t.progreso));
     if (t.progreso >= 1) {
       t.estado = "listo";
       t.resultado = t._hacer();
@@ -170,6 +216,7 @@ setInterval(() => {
 
 const modeloDe = (id) => MODELOS.find((x) => x.id === id);
 const corto = (s) => (s.length > 40 ? `${s.slice(0, 40)}…` : s);
+const nombreDeRuta = (ruta) => ruta.split(/[\\/]/).pop();
 const base = (ruta) => ruta.split(/[\\/]/).pop().replace(/\.[^.]+$/, "");
 
 const COMANDOS = {
@@ -216,7 +263,41 @@ const COMANDOS = {
   hablar({ peticion: p }) {
     if (!p.texto.trim()) throw "Escribe un texto antes de generar la voz.";
     const seg = Math.min(30, Math.max(2, p.texto.length / 14 / p.velocidad));
-    return encolar("voz", `Voz: ${corto(p.texto)}`, 5, () => ({ archivos: [crearArchivo("voz", `voz-${serie}.wav`, Math.round(seg * 48000), wav(seg, serie))] }), p.modelo_id);
+    const prefijo = voces.find((v) => v.id === p.voz)?.origen === "clonada" ? "voz-clonada-ia" : "voz";
+    const pedido = structuredClone(p);
+    const id = encolar("voz", `Voz: ${corto(p.texto)}`, 5, () => {
+      const toma = Number(id.slice(1));
+      const ruta = crearArchivo("voz", `${prefijo}-${toma}.wav`, Math.round(seg * 48000), wav(seg, toma, hercios(pedido.voz) + (toma * 37) % 90));
+      anotar(ruta, pedido);
+      return { archivos: [ruta] };
+    }, p.modelo_id);
+    return id;
+  },
+  historial_voz: () => historialVoz(),
+  async muestra_voz({ peticion: p }) {
+    const v = voces.find((x) => x.id === p.voz);
+    if (!v) throw "Esa voz ya no existe.";
+    if (v.origen !== "clonada" && !instalados.has(p.modelo_id)) throw "Primero descarga la IA de voz.";
+    const clave = `${p.voz}|${p.idioma}`;
+    if (!muestras.has(clave)) {
+      await new Promise((ok) => setTimeout(ok, 1000));
+      const ruta = `${CARPETA}\\muestras\\${p.voz}-${p.idioma}.wav`;
+      urls.set(ruta, wav(4, voces.indexOf(v), hercios(p.voz)));
+      muestras.set(clave, ruta);
+    }
+    return muestras.get(clave);
+  },
+  mp3_disponible: () => ({ listo: conversorMp3, bytes: 24 * MB }),
+  descargar_mp3() {
+    return encolar("descarga", "Descargando el conversor de MP3", 3, () => { conversorMp3 = true; return { archivos: [] }; });
+  },
+  guardar_mp3({ ruta }) {
+    if (!conversorMp3) throw "Falta descargar el conversor de MP3.";
+    const origen = archivos.find((a) => a.ruta === ruta);
+    if (!origen) throw "Ese audio ya no existe.";
+    const mp3 = rutaMp3(ruta);
+    if (!archivos.some((a) => a.ruta === mp3)) crearArchivo("voz", nombreDeRuta(mp3), Math.round(origen.bytes / 6), urls.get(ruta));
+    return mp3;
   },
   transcribir({ peticion: p }) {
     return encolar("transcribir", `Transcribir ${base(p.archivo)}`, 6, () => {
@@ -261,7 +342,11 @@ const COMANDOS = {
   archivos: () => archivos,
   abrir_archivo() { throw "Con datos de ejemplo no se abren archivos."; },
   mostrar_en_carpeta() { throw "Con datos de ejemplo no hay carpeta que mostrar."; },
-  borrar_archivo({ ruta }) { archivos.splice(archivos.findIndex((a) => a.ruta === ruta), 1); },
+  borrar_archivo({ ruta }) {
+    const i = archivos.findIndex((a) => a.ruta === ruta);
+    if (i < 0) throw "Ese archivo ya no existe.";
+    archivos.splice(i, 1);
+  },
   buscar_version() {
     const v = new URLSearchParams(location.search).get("version");
     return v ? { version: v, enlace: `https://github.com/MateoMG-cmd/weddell-rustudio/releases/tag/v${v}` } : null;
@@ -274,7 +359,7 @@ const COMANDOS = {
 export async function invocar(comando, args = {}) {
   await new Promise((ok) => setTimeout(ok, 40));
   if (!COMANDOS[comando]) throw `Comando desconocido: ${comando}`;
-  const r = COMANDOS[comando](args);
+  const r = await COMANDOS[comando](args);
   return r === undefined ? null : structuredClone(r);
 }
 export const alTrabajo = (cb) => { oyentes.push(cb); };

@@ -324,6 +324,16 @@ async function picosDe(url, cuantos) {
 }
 
 let sonando = null;
+// Solo suena un audio a la vez en toda la app.
+export function tocar(audio) {
+  if (sonando !== audio) sonando?.pause();
+  sonando = audio;
+  return audio.play().catch((e) => {
+    // Pausar antes de que arranque no es un fallo.
+    if (e?.name !== "AbortError") aviso("No se pudo reproducir el audio.", "error");
+  });
+}
+
 export function reproductor(ruta) {
   const url = urlDe(ruta);
   const audio = new Audio(url);
@@ -368,7 +378,7 @@ export function reproductor(ruta) {
   }
   const icoBoton = (ic, etiqueta) => { vaciar(b, icono(ic)); b.setAttribute("aria-label", etiqueta); };
   b.addEventListener("click", () => {
-    if (audio.paused) { sonando?.pause(); sonando = audio; audio.play().catch(() => aviso("No se pudo reproducir el audio.", "error")); }
+    if (audio.paused) tocar(audio);
     else audio.pause();
   });
   audio.addEventListener("play", () => icoBoton("pausa", "Pausar"));
@@ -384,7 +394,9 @@ export function reproductor(ruta) {
     if (audio.duration <= 600) picosDe(url, 200).then((p) => { picos = p; dibujar(); }).catch(() => {});
   }, { once: true });
   const caja = el("div", { class: "reproductor" }, b, el("div", { class: "onda" }, lienzo, pos), tiempo);
-  return esClonada(ruta) ? el("div", {}, etiquetaClon(), caja) : caja;
+  const raiz = esClonada(ruta) ? el("div", {}, etiquetaClon(), caja) : caja;
+  raiz.audio = audio; // para pausarlo cuando se quita de la pantalla
+  return raiz;
 }
 
 export function duracionDe(ruta) {

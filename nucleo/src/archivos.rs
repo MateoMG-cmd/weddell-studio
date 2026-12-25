@@ -69,7 +69,10 @@ pub fn borrar(rutas: &Rutas, ruta: &Path) -> Resultado<()> {
     if !real.is_file() {
         return Err(Error::nuevo("Solo se pueden borrar archivos."));
     }
-    std::fs::remove_file(real)?;
+    std::fs::remove_file(&real)?;
+    if real.parent() == rutas.salida("voz").canonicalize().ok().as_deref() {
+        crate::historial::olvidar(rutas, &real);
+    }
     Ok(())
 }
 

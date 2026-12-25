@@ -6,6 +6,7 @@ use std::net::TcpListener;
 use std::path::Path;
 
 use weddell_nucleo::medios::escribir_wav;
+use weddell_nucleo::tareas::voz::{servir, MARCA};
 
 fn valor<'a>(args: &'a [String], nombre: &str) -> Option<&'a str> {
     let i = args.iter().position(|a| a == nombre)?;
@@ -22,7 +23,10 @@ fn main() {
         }
     }
     let tiene = |n: &str| args.iter().any(|a| a == n);
-    if tiene("--voz") {
+    if tiene(MARCA) {
+        // El motor de voz de verdad, para las pruebas con Supertonic.
+        servir();
+    } else if tiene("--voz") {
         voz();
     } else if tiene("--server") {
         servidor(&args, true);

@@ -7,10 +7,11 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use super::voz::{revisar_texto, VOCES};
+use super::voz::{nombre_voz, revisar_texto, tono, VOCES};
 use super::{resultado, transcribir, Entorno};
 use crate::args;
 use crate::catalogo::{Aceleracion, Apartado, Modelo};
+use crate::historial;
 use crate::medios::{duracion, ffmpeg, leer_wav, mover, nombre_libre};
 use crate::motores::{
     avisos_iniciales, clave_aleatoria, comando, con_procesador, instalados, puerto_libre, relativa, seguir_con_respaldo, Servidor,
@@ -58,6 +59,9 @@ pub struct Voz {
     pub origen: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub modelo_id: Option<String>,
+    /// `femenina` o `masculina`; solo en las voces del modelo.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tono: Option<&'static str>,
 }
 
 fn id_valido(id: &str) -> bool {
@@ -83,6 +87,12 @@ pub fn leer_voz(rutas: &Rutas, id: &str) -> Resultado<VozGuardada> {
     }
     v.id = id.to_string();
     Ok(v)
+}
+
+/// El audio de referencia de una voz guardada que se puede usar.
+pub(crate) fn audio_de(rutas: &Rutas, id: &str) -> Resultado<PathBuf> {
+    leer_voz(rutas, id)?;
+    Ok(archivo(rutas, id, "wav"))
 }
 
 fn guardadas(rutas: &Rutas) -> Vec<VozGuardada> {
@@ -113,10 +123,11 @@ pub fn voces(env: &Entorno) -> Vec<Voz> {
     {
         lista.extend((0..VOCES).map(|i| Voz {
             id: format!("sid-{i}"),
-            nombre: format!("Voz {}", i + 1),
+            nombre: nombre_voz(i),
             idioma: "es".into(),
             origen: "modelo",
             modelo_id: Some(m.id.clone()),
+            tono: Some(tono(i)),
         }));
     }
     lista.extend(guardadas(&env.rutas).into_iter().map(|v| Voz {
@@ -125,6 +136,7 @@ pub fn voces(env: &Entorno) -> Vec<Voz> {
         idioma: v.idioma,
         origen: "clonada",
         modelo_id: None,
+        tono: None,
     }));
     lista
 }
@@ -315,6 +327,17 @@ async fn sintetizar(
     }
 }
 
+/// El modelo de clonar que toca. El pedido desde Texto a voz es el de voz, no
+/// el de clonar: en ese caso se ignora.
+fn modelo_de_clonar<'a>(env: &'a Entorno, pedido: Option<&str>) -> Resultado<&'a Modelo> {
+    let pedido = pedido.filter(|id| {
+        env.catalogo
+            .modelo(id)
+            .is_some_and(|m| m.apartado == Apartado::Clonar)
+    });
+    env.modelo(Apartado::Clonar, pedido)
+}
+
 /// Narra cada texto a su WAV con una voz guardada. Devuelve los avisos.
 pub(crate) async fn narrar(
     env: &Entorno,
@@ -325,13 +348,7 @@ pub(crate) async fn narrar(
     idioma: &str,
     ctx: &Contexto,
 ) -> Resultado<Vec<String>> {
-    // El modelo pedido desde Texto a voz es el de voz, no el de clonar.
-    let pedido = modelo_id.filter(|id| {
-        env.catalogo
-            .modelo(id)
-            .is_some_and(|m| m.apartado == Apartado::Clonar)
-    });
-    let modelo = env.modelo(Apartado::Clonar, pedido)?;
+    let modelo = modelo_de_clonar(env, modelo_id)?;
     let ref_text = std::fs::read_to_string(archivo(&env.rutas, &voz.id, "txt"))
         .map_err(|_| Error::nuevo("A esa voz le falta su texto. Vuelve a guardarla."))?;
     let mut avisos = avisos_iniciales(&env.equipo);
@@ -364,11 +381,12 @@ pub(crate) async fn hablar(
     revisar_texto(&p.texto)?;
     let voz = leer_voz(&env.rutas, p.voz.as_deref().unwrap_or_default())?;
     let idioma = p.idioma.clone().unwrap_or_else(|| voz.idioma.clone());
+    let modelo_id = modelo_de_clonar(&env, p.modelo_id.as_deref())?.id.clone();
     let temporal = Temporal::nueva(&env.rutas)?;
     let provisional = temporal.ruta().join("clon.wav");
     let avisos = narrar(
         &env,
-        p.modelo_id.as_deref(),
+        Some(&modelo_id),
         &voz,
         std::slice::from_ref(&p.texto),
         std::slice::from_ref(&provisional),
@@ -380,6 +398,16 @@ pub(crate) async fn hablar(
     comprobar_audio(&provisional)?;
     let destino = nombre_libre(&env.rutas.salida("voz"), PREFIJO, "wav");
     mover(&provisional, &destino)?;
+    let ficha = historial::Datos {
+        texto: p.texto,
+        idioma,
+        voz: voz.id,
+        voz_nombre: voz.nombre,
+        // El motor de clonar no cambia la velocidad.
+        velocidad: 1.0,
+        modelo_id,
+    };
+    historial::anotar(&env.rutas, &destino, &ficha);
     let mut datos = serde_json::Map::new();
     datos.insert("clonada".into(), true.into());
     Ok(resultado(vec![destino], None, datos, avisos))

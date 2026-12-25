@@ -34,6 +34,7 @@ const TRAZOS = {
   memoria: "M3 8h18v8H3zM7 8v5M11 8v5M15 8v5M6 16v2M18 16v2",
   chip: "M7 7h10v10H7zM10 10h4v4h-4zM10 4v3M14 4v3M10 17v3M14 17v3M4 10h3M4 14h3M17 10h3M17 14h3",
   panel: "M4 5h16v14H4zM9.5 5v14",
+  repetir: "M5 12a7 7 0 1 0 2.050-4.950M5 4v4h4",
   subir: "M12 16V5M7 10l5-5 5 5M5 20h14",
   desplegar: "M6 9.500l6 6 6-6",
   disco: "M4 5h16v14H4zM4 14h16M16 16.500h1",
