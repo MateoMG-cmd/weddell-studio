@@ -1,5 +1,6 @@
-import { el, texto, boton, segmentos, cabecera, intentar, aviso } from "../componentes.js";
+import { el, texto, boton, ponerBoton, segmentos, cabecera, intentar, aviso } from "../componentes.js";
 import { estado, refrescar, buscarVersion } from "../estado.js";
+import { actualizarApp } from "../actualizar.js";
 import { invocar, version } from "../puente.js";
 
 export default function ajustes() {
@@ -33,7 +34,7 @@ export default function ajustes() {
 
   const avisar = el("input", { type: "checkbox", onchange: () => guardar({ sin_avisos_version: !avisar.checked }) });
   const novedad = el("p", { class: "ayuda", role: "status" });
-  const descargar = boton("Descargar", { icono: "descargar", clase: "primario", onclick: () => intentar(() => invocar("abrir_enlace", { url: estado.novedad.enlace })) });
+  const descargar = boton("Actualizar", { icono: "descargar", clase: "primario", onclick: actualizarApp });
   let alDia = false;
   const buscar = boton("Buscar una versión nueva", {
     onclick: async () => {
@@ -49,9 +50,10 @@ export default function ajustes() {
   function pintarVersion() {
     if (buscar.disabled) return;
     const n = estado.novedad;
-    texto(novedad, n ? `Ya está disponible la ${n.version}. Al descargarla se abre su página en el navegador.` : alDia ? "Tienes la versión más reciente." : "");
+    texto(novedad, n ? `Ya está disponible la ${n.version}.${n.bytes ? "" : " Se descarga desde su página, en el navegador."}` : alDia ? "Tienes la versión más reciente." : "");
     novedad.hidden = !novedad.textContent;
     descargar.hidden = !n;
+    ponerBoton(descargar, n && !n.bytes ? "Descargar" : "Actualizar", "descargar");
   }
 
   const bloque =

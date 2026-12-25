@@ -80,7 +80,7 @@ historial_voz() -> [{ruta, nombre, fecha, bytes, mp3|null, texto, idioma, voz, v
 muestra_voz({voz, idioma, modelo_id?}) -> ruta WAV (se guarda en muestras/; la clonada da su referencia)
 mp3_disponible() -> {listo, bytes} · descargar_mp3() -> trabajo_id · guardar_mp3(ruta) -> ruta del MP3 (192 kbps, junto al WAV)
 archivos() -> [{ruta, nombre, tipo, bytes, fecha}] · abrir_archivo(ruta) · mostrar_en_carpeta(ruta) · borrar_archivo(ruta) · abrir_enlace(url)
-ajustes() · guardar_ajustes(ajustes:{donde_visual:"auto|pc|nube", token_hf, tema:"sistema|claro|oscuro", bienvenida_vista, lateral_plegado, sin_avisos_version}) · buscar_version() -> {version, enlace}|null
+ajustes() · guardar_ajustes(ajustes:{donde_visual:"auto|pc|nube", token_hf, tema:"sistema|claro|oscuro", bienvenida_vista, lateral_plegado, sin_avisos_version}) · buscar_version() -> {version, enlace, bytes|null}|null · descargar_actualizacion() -> trabajo_id · instalar_actualizacion() (cierra la app; `bytes` null = se descarga desde la página)
 carpeta_datos() -> ruta · abrir_carpeta_datos()
 ```
 Evento `trabajo` con el `Trabajo` completo en cada cambio (máximo 10 por segundo). Los errores son textos listos para mostrar.

@@ -3,7 +3,11 @@
 <p align="center"><strong>Voz, imagen y video con IA en tu computadora.</strong><br>
 La app mira tu equipo y te dice qué IA le va mejor. Gratis y de código abierto.</p>
 
-> **En desarrollo.** Weddell Rustudio es la versión nueva de Weddell Studio, hecha en Rust. Todavía no tiene instalador publicado. La versión anterior, Weddell Studio 1.2.0, sigue disponible para Windows, Mac y Linux en [Releases](https://github.com/MateoMG-cmd/weddell-rustudio/releases/tag/v1.2.0), y su código está en la rama [v1](https://github.com/MateoMG-cmd/weddell-rustudio/tree/v1).
+**[Descargar para Windows](https://github.com/MateoMG-cmd/weddell-rustudio/releases/latest)** · Windows 10 o más nuevo, de 64 bits
+
+En la página que se abre, descarga el archivo que termina en `_x64-setup.exe` y ábrelo. Desde ahí, la app avisa cuando hay una versión nueva y se actualiza con un clic.
+
+Para Mac y Linux todavía no hay instalador de Weddell Rustudio. La versión anterior, Weddell Studio 1.2.0, sigue disponible en [Releases](https://github.com/MateoMG-cmd/weddell-rustudio/releases/tag/v1.2.0), y su código está en la rama [v1](https://github.com/MateoMG-cmd/weddell-rustudio/tree/v1).
 
 ![Pantalla de inicio con las IA recomendadas para el equipo](docs/v2/inicio.png)
 
@@ -56,11 +60,11 @@ No hace falta instalar Python.
 
 Si tu sistema es anterior, el resto de la app funciona y las imágenes y videos se pueden hacer en la nube. Las Mac con procesador Intel no son compatibles.
 
-Las versiones de Mac y Linux son experimentales: todavía no se han probado en equipos reales. Los instaladores no tienen firma de pago, así que Windows y macOS avisan la primera vez. En Windows, pulsa **Más información → Ejecutar de todas formas**. En Mac, permítela en **Ajustes del Sistema → Privacidad y seguridad**.
+Las versiones de Mac y Linux son experimentales: todavía no se han probado en equipos reales y hay que compilarlas desde el código. El instalador de Windows no tiene firma de pago, así que Windows avisa la primera vez: pulsa **Más información → Ejecutar de todas formas**.
 
 ## Privacidad
 
-Lo que haces en tu equipo se queda en tu equipo, y la app no envía estadísticas de uso. Al abrirse pregunta a GitHub si hay una versión nueva, sin enviar datos tuyos; puedes apagarlo en **Ajustes**. Solo si eliges **En la nube** al crear imágenes o videos, tu descripción y tu imagen se envían a Hugging Face. Tu token, si pones uno, se guarda en tu computadora.
+Lo que haces en tu equipo se queda en tu equipo, y la app no envía estadísticas de uso. Al abrirse pregunta a GitHub si hay una versión nueva, sin enviar datos tuyos. Solo la descarga e instala si tú lo aceptas, y puedes apagar el aviso en **Ajustes**. Solo si eliges **En la nube** al crear imágenes o videos, tu descripción y tu imagen se envían a Hugging Face. Tu token, si pones uno, se guarda en tu computadora.
 
 ## Uso responsable
 

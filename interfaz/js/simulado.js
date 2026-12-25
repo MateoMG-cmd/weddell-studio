@@ -349,8 +349,10 @@ const COMANDOS = {
   },
   buscar_version() {
     const v = new URLSearchParams(location.search).get("version");
-    return v ? { version: v, enlace: `https://github.com/MateoMG-cmd/weddell-rustudio/releases/tag/v${v}` } : null;
+    return v ? { version: v, bytes: new URLSearchParams(location.search).get("so") === "mac" ? null : 8.5 * MB, enlace: `https://github.com/MateoMG-cmd/weddell-rustudio/releases/tag/v${v}` } : null;
   },
+  descargar_actualizacion: () => encolar("descarga", "Descargando Weddell Rustudio", 3, () => ({ archivos: [] })),
+  instalar_actualizacion() { document.title = "INSTALANDO"; },
   abrir_enlace({ url }) { window.open(url, "_blank", "noopener"); },
   ajustes: () => ajustesActuales,
   guardar_ajustes({ ajustes }) { ajustesActuales = { ...ajustes }; },

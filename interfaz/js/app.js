@@ -2,6 +2,7 @@ import { el, vaciar, texto, boton, barra, ponerBarra, intentar, aviso, etiquetaB
 import { icono, logo } from "./iconos.js";
 import { estado, suscribir, iniciar, trabajosVivos, emitir, modeloEnUso, buscarVersion } from "./estado.js";
 import { invocar, simulado } from "./puente.js";
+import { actualizarApp } from "./actualizar.js";
 import { porciento, ES_MAC } from "./formato.js";
 import inicio from "./paginas/inicio.js";
 import voz from "./paginas/voz.js";
@@ -108,9 +109,9 @@ function pintarNovedad() {
   novedad = null;
   if (!n) return;
   novedad = conEtiqueta(el("button", {
-    type: "button", class: "nav-enlace novedad", "data-version": n.version, "data-etiqueta": `Descargar la versión ${n.version}`,
-    onclick: () => intentar(() => invocar("abrir_enlace", { url: n.enlace })),
-  }, icono("descargar"), el("span", {}, el("b", { text: "Nueva versión" }), el("small", { text: `Descargar la ${n.version}` }))));
+    type: "button", class: "nav-enlace novedad", "data-version": n.version, "data-etiqueta": `${n.bytes ? "Actualizar a" : "Descargar"} la versión ${n.version}`,
+    onclick: actualizarApp,
+  }, icono("descargar"), el("span", {}, el("b", { text: "Nueva versión" }), el("small", { text: `${n.bytes ? "Actualizar a" : "Descargar"} la ${n.version}` }))));
   lateral.insertBefore(novedad, lateral.querySelector(".lateral-pie"));
 }
 

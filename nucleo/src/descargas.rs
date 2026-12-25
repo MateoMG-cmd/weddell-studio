@@ -83,6 +83,11 @@ impl Descargador {
         })
     }
 
+    /// Solo para servidores de prueba.
+    pub(crate) fn permitir_http(&mut self) {
+        self.solo_https = false;
+    }
+
     /// Baja un archivo a `destino`, siguiendo por donde iba si ya había un `.part`.
     /// `avance` recibe los bytes que hay en disco.
     pub async fn archivo(
@@ -731,7 +736,7 @@ async fn verificar(
     Ok(())
 }
 
-fn sha256_de(ruta: &Path) -> std::io::Result<String> {
+pub(crate) fn sha256_de(ruta: &Path) -> std::io::Result<String> {
     let mut suma = Sha256::new();
     std::io::copy(&mut std::fs::File::open(ruta)?, &mut suma)?;
     Ok(suma.finalize().iter().map(|b| format!("{b:02x}")).collect())

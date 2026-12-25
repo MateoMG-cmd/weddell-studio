@@ -2,7 +2,7 @@
 //! para mostrar.
 
 use std::path::{Path, PathBuf};
-use std::sync::{Mutex, MutexGuard, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use serde::Serialize;
 use tauri::State;
@@ -34,6 +34,8 @@ pub struct Estado {
     equipo: Equipo,
     voz: voz::MotorVoz,
     ajustes: Mutex<Ajustes>,
+    /// La versión nueva ya descargada, a falta de instalarla.
+    actualizacion: Arc<Mutex<Option<novedades::Bajado>>>,
 }
 
 impl Estado {
@@ -42,6 +44,7 @@ impl Estado {
         rutas.crear()?;
         // Restos de un cierre a medias.
         let _ = std::fs::remove_dir_all(rutas.base().join("temporal"));
+        let _ = std::fs::remove_dir_all(novedades::carpeta(&rutas));
         let runtime = tauri::async_runtime::handle().inner().clone();
         Ok(Estado {
             equipo: equipo::detectar(rutas.base()),
@@ -49,6 +52,7 @@ impl Estado {
             trabajos: Trabajos::nuevo_en(runtime),
             voz: voz::MotorVoz::propio(),
             ajustes: Mutex::new(Ajustes::cargar(&rutas.ajustes())),
+            actualizacion: Arc::default(),
             rutas,
         })
     }
@@ -506,6 +510,48 @@ pub async fn buscar_version(app: tauri::AppHandle) -> Respuesta<Option<Novedad>>
     novedades::buscar(&app.package_info().version.to_string())
         .await
         .map_err(error)
+}
+
+/// Baja el instalador de la versión nueva. Vuelve a preguntar a GitHub: de la
+/// interfaz no se acepta ninguna dirección.
+#[tauri::command]
+pub async fn descargar_actualizacion(
+    app: tauri::AppHandle,
+    estado: State<'_, Estado>,
+) -> Respuesta<String> {
+    let nueva = novedades::buscar(&app.package_info().version.to_string())
+        .await
+        .map_err(error)?
+        .ok_or("Ya tienes la versión más reciente.")?;
+    let titulo = format!("Descargando Weddell Rustudio {}", nueva.version);
+    let en_marcha = estado
+        .trabajos
+        .listar()
+        .into_iter()
+        .find(|t| !t.estado.terminado() && t.titulo == titulo);
+    if let Some(ya) = en_marcha {
+        return Ok(ya.id);
+    }
+    let guardar = estado.actualizacion.clone();
+    Ok(encolar(&estado, TipoTrabajo::Descarga, titulo, None, move |env, ctx| async move {
+        let bajado = nueva.bajar(&env.rutas, &ctx).await?;
+        *guardar.lock().unwrap_or_else(PoisonError::into_inner) = Some(bajado);
+        Ok(ResultadoTrabajo::default())
+    }))
+}
+
+/// Abre el instalador ya descargado y cierra la app, que se vuelve a abrir sola.
+#[tauri::command(async)]
+pub fn instalar_actualizacion(app: tauri::AppHandle, estado: State<'_, Estado>) -> Respuesta<()> {
+    let bajado = estado
+        .actualizacion
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .take()
+        .ok_or("Primero hay que descargar la versión nueva.")?;
+    bajado.abrir().map_err(error)?;
+    app.exit(0);
+    Ok(())
 }
 
 #[tauri::command]

@@ -79,6 +79,8 @@ fn main() {
             comandos::ajustes,
             comandos::guardar_ajustes,
             comandos::buscar_version,
+            comandos::descargar_actualizacion,
+            comandos::instalar_actualizacion,
             comandos::carpeta_datos,
             comandos::abrir_carpeta_datos,
         ])
