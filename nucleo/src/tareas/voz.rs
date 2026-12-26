@@ -1,5 +1,6 @@
-//! Texto a voz con Supertonic (sherpa-onnx), en un proceso hijo: si el motor
-//! falla no tumba la app, y tras 2 minutos sin uso se cierra y libera memoria.
+//! Texto a voz: decide quién habla (Pocket, Supertonic o una voz clonada) y
+//! lleva Supertonic (sherpa-onnx) en un proceso hijo: si el motor falla no tumba
+//! la app, y tras 2 minutos sin uso se cierra y libera memoria.
 
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};
@@ -13,7 +14,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, Lines};
 use tokio::process::{Child, ChildStdin, ChildStdout};
 use tokio::sync::Mutex;
 
-use super::{resultado, Entorno};
+use super::{pocket, resultado, Entorno};
 use crate::catalogo::{Apartado, Modelo};
 use crate::descargas::carpeta_de_paquete;
 use crate::historial;
@@ -26,6 +27,8 @@ use crate::{Error, Resultado};
 /// Argumento con el que el ejecutable se convierte en motor de voz.
 pub const MARCA: &str = "--motor-voz";
 pub const VOCES: u32 = 10;
+/// El motor de Supertonic en el catálogo.
+pub(crate) const SHERPA: &str = "sherpa";
 const REPOSO: Duration = Duration::from_secs(120);
 const LIMITE: usize = 20_000;
 
@@ -389,6 +392,86 @@ pub(crate) fn tono(sid: u32) -> &'static str {
     }
 }
 
+/// Lo que no es una voz de un modelo es una voz copiada.
+pub fn es_clonada(voz: &str) -> bool {
+    !voz.starts_with(pocket::PREFIJO_ID) && sid(Some(voz)).is_none()
+}
+
+/// La voz vacía es Lola si Pocket habla el idioma; si no, la primera de Supertonic.
+pub(crate) fn resolver<'a>(env: &Entorno, voz: &'a str, idioma: &str) -> &'a str {
+    if !voz.is_empty() {
+        voz
+    } else if pocket::modelo_del_idioma(&env.catalogo, idioma).is_some() {
+        pocket::POR_DEFECTO
+    } else {
+        "sid-0"
+    }
+}
+
+pub(crate) fn nombre_idioma(idioma: &str) -> &'static str {
+    match idioma {
+        "es" => "español",
+        "en" => "inglés",
+        "pt" => "portugués",
+        "fr" => "francés",
+        "de" => "alemán",
+        "it" => "italiano",
+        "ja" => "japonés",
+        "ko" => "coreano",
+        "zh" => "chino",
+        "ru" => "ruso",
+        "ar" => "árabe",
+        "hi" => "hindi",
+        "tr" => "turco",
+        "nl" => "neerlandés",
+        "pl" => "polaco",
+        _ => "ese idioma",
+    }
+}
+
+/// Quién narra con una voz que viene de un modelo, ya comprobado.
+pub(crate) enum DelModelo<'a> {
+    Pocket(pocket::Lista),
+    Supertonic { sid: u32, modelo: &'a Modelo },
+}
+
+impl DelModelo<'_> {
+    pub(crate) fn modelo_id(&self) -> &str {
+        match self {
+            DelModelo::Pocket(l) => &l.modelo_id,
+            DelModelo::Supertonic { modelo, .. } => &modelo.id,
+        }
+    }
+}
+
+/// El motor y el modelo salen de la voz y el idioma. `pedido` solo cuenta para
+/// Supertonic y si de verdad es un modelo suyo. `voz` ya viene [resuelta](resolver).
+pub(crate) fn preparar<'a>(
+    env: &'a Entorno,
+    voz: &str,
+    idioma: &str,
+    pedido: Option<&str>,
+) -> Resultado<DelModelo<'a>> {
+    if voz.starts_with(pocket::PREFIJO_ID) {
+        return pocket::preparar(env, voz, idioma).map(DelModelo::Pocket);
+    }
+    let sid = sid(Some(voz)).ok_or_else(|| Error::nuevo("Esa voz ya no existe."))?;
+    let pedido = pedido.filter(|id| env.catalogo.modelo(id).is_none_or(|m| m.motor == SHERPA));
+    let modelo = env
+        .modelo_que(Apartado::Voz, pedido, |m| m.motor == SHERPA)
+        .map_err(|_| {
+            Error::nuevo(if pocket::modelo_del_idioma(&env.catalogo, idioma).is_some() {
+                "Falta descargar Supertonic 3, que es la IA de esa voz.".to_string()
+            } else {
+                format!("Falta descargar las voces en {}.", nombre_idioma(idioma))
+            })
+        })?;
+    if !modelo.idiomas.is_empty() && !modelo.idiomas.iter().any(|i| i == idioma) {
+        return Err(Error::nuevo("Esa voz no habla ese idioma. Elige otro."));
+    }
+    Ok(DelModelo::Supertonic { sid, modelo })
+}
+
 pub fn revisar_texto(texto: &str) -> Resultado<()> {
     if texto.trim().is_empty() {
         return Err(Error::nuevo("Escribe un texto antes de generar la voz."));
@@ -403,47 +486,63 @@ pub fn revisar_texto(texto: &str) -> Resultado<()> {
 
 pub async fn hablar(env: Entorno, p: Peticion, ctx: Contexto) -> Resultado<ResultadoTrabajo> {
     revisar_texto(&p.texto)?;
-    // Lo que no es una voz del modelo es una voz guardada por el usuario.
-    let Some(sid) = sid(p.voz.as_deref()) else {
+    // Lo que no es una voz de un modelo es una voz guardada por el usuario.
+    if p.voz.as_deref().is_some_and(es_clonada) {
         return super::clonar::hablar(env, p, ctx).await;
-    };
-    let modelo = env.modelo(Apartado::Voz, p.modelo_id.as_deref())?;
-    let idioma = p.idioma.unwrap_or_else(|| "es".to_string());
-    if !modelo.idiomas.is_empty() && !modelo.idiomas.contains(&idioma) {
-        return Err(Error::nuevo("Esa voz no habla ese idioma. Elige otro."));
     }
+    let idioma = p.idioma.unwrap_or_else(|| "es".to_string());
+    let voz = resolver(&env, p.voz.as_deref().unwrap_or_default(), &idioma).to_string();
+    let lista = preparar(&env, &voz, &idioma, p.modelo_id.as_deref())?;
     ctx.progreso(None, "Cargando la voz…");
     let temporal = Temporal::nueva(&env.rutas)?;
     let provisional = temporal.ruta().join("voz.wav");
     let velocidad = p.velocidad.unwrap_or(1.0).clamp(0.5, 2.0);
-    let pedido = Pedido {
-        modelo: carpeta_modelo(&env.rutas, modelo)?,
-        idioma: idioma.clone(),
-        sid,
-        velocidad,
-        pasos: 8,
-        grupos: vec![Grupo {
-            partes: trozos(&p.texto, 260),
-            salida: provisional.clone(),
-        }],
+    let (voz, voz_nombre) = match &lista {
+        DelModelo::Pocket(lista) => {
+            pocket::narrar(&env, lista, &p.texto, velocidad, &provisional, &ctx, &mut |i, n| {
+                ctx.progreso(
+                    Some(i as f32 / n.max(1) as f32),
+                    format!("Generando parte {} de {n}", i + 1),
+                );
+            })
+            .await?;
+            super::clonar::comprobar_audio(&provisional)?;
+            let nombre = pocket::buscar(&voz).map_or_else(String::new, |v| v.nombre.to_string());
+            (voz, nombre)
+        }
+        DelModelo::Supertonic { sid, modelo } => {
+            let sid = *sid;
+            let pedido = Pedido {
+                modelo: carpeta_modelo(&env.rutas, modelo)?,
+                idioma: idioma.clone(),
+                sid,
+                velocidad,
+                pasos: 8,
+                grupos: vec![Grupo {
+                    partes: trozos(&p.texto, 260),
+                    salida: provisional.clone(),
+                }],
+            };
+            env.voz
+                .sintetizar(&pedido, &env.rutas, &ctx, &mut |i, n| {
+                    ctx.progreso(
+                        Some(i as f32 / n.max(1) as f32),
+                        format!("Generando frase {} de {n}", i + 1),
+                    );
+                })
+                .await?;
+            (format!("sid-{sid}"), nombre_voz(sid))
+        }
     };
-    env.voz
-        .sintetizar(&pedido, &env.rutas, &ctx, &mut |i, n| {
-            ctx.progreso(
-                Some(i as f32 / n.max(1) as f32),
-                format!("Generando frase {} de {n}", i + 1),
-            );
-        })
-        .await?;
     let destino = nombre_libre(&env.rutas.salida("voz"), "voz", "wav");
     mover(&provisional, &destino)?;
     let datos = historial::Datos {
         texto: p.texto,
         idioma,
-        voz: format!("sid-{sid}"),
-        voz_nombre: nombre_voz(sid),
+        voz,
+        voz_nombre,
         velocidad,
-        modelo_id: modelo.id.clone(),
+        modelo_id: lista.modelo_id().to_string(),
     };
     historial::anotar(&env.rutas, &destino, &datos);
     Ok(resultado(vec![destino], None, Default::default(), Vec::new()))
@@ -473,6 +572,8 @@ mod pruebas {
         assert_eq!(sid(Some("sid-9")), Some(9));
         assert_eq!(sid(Some("sid-10")), None);
         assert_eq!(sid(Some("v123")), None);
+        assert!(!es_clonada("") && !es_clonada("sid-3") && !es_clonada("pocket-lola"));
+        assert!(es_clonada("v123") && es_clonada("sid-10"));
         assert!(revisar_texto(" ").is_err());
         assert!(revisar_texto(&"a".repeat(20_000)).is_ok());
         assert!(revisar_texto(&"a".repeat(20_001)).is_err());

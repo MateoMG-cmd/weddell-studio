@@ -1,14 +1,15 @@
 //! Voces copiadas de un audio (beta). Solo con permiso guardado junto a la voz;
 //! la marca de agua de CrispASR queda siempre activa.
 
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 
-use super::voz::{nombre_voz, revisar_texto, tono, VOCES};
-use super::{resultado, transcribir, Entorno};
+use super::voz::{nombre_voz, revisar_texto, tono, SHERPA, VOCES};
+use super::{pocket, resultado, transcribir, Entorno};
 use crate::args;
 use crate::catalogo::{Aceleracion, Apartado, Modelo};
 use crate::historial;
@@ -62,6 +63,8 @@ pub struct Voz {
     /// `femenina` o `masculina`; solo en las voces del modelo.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub tono: Option<&'static str>,
+    /// Idioma -> modelo que la hace hablar; vacío en las clonadas.
+    pub modelos: BTreeMap<String, String>,
 }
 
 fn id_valido(id: &str) -> bool {
@@ -112,15 +115,42 @@ fn guardadas(rutas: &Rutas) -> Vec<VozGuardada> {
     lista
 }
 
-/// Las voces de los modelos de voz y las guardadas.
+/// Las voces de Pocket (Lola primero), las de Supertonic y las guardadas.
 pub fn voces(env: &Entorno) -> Vec<Voz> {
+    let de_voz = |motor: &'static str| {
+        env.catalogo
+            .modelos
+            .iter()
+            .filter(move |m| m.apartado == Apartado::Voz && m.motor == motor && !m.oculto)
+    };
     let mut lista = Vec::new();
-    for m in env
-        .catalogo
-        .modelos
-        .iter()
-        .filter(|m| m.apartado == Apartado::Voz && m.motor == "sherpa" && !m.oculto)
-    {
+    for v in &pocket::VOCES {
+        let modelos: BTreeMap<String, String> = de_voz(pocket::MOTOR)
+            .filter(|m| pocket::archivo_de_voz(m, v).is_some())
+            .flat_map(|m| m.idiomas.iter().map(|i| (i.clone(), m.id.clone())))
+            .collect();
+        // El español si lo tiene: es el idioma de la app.
+        let Some((idioma, modelo)) = modelos.get_key_value("es").or_else(|| modelos.iter().next())
+        else {
+            continue;
+        };
+        lista.push(Voz {
+            id: format!("{}{}", pocket::PREFIJO_ID, v.archivo),
+            nombre: v.nombre.to_string(),
+            idioma: idioma.clone(),
+            origen: "modelo",
+            modelo_id: Some(modelo.clone()),
+            tono: v.tono,
+            modelos,
+        });
+    }
+    for m in de_voz(SHERPA) {
+        let modelos: BTreeMap<String, String> = m
+            .idiomas
+            .iter()
+            .filter(|i| pocket::modelo_del_idioma(&env.catalogo, i).is_none())
+            .map(|i| (i.clone(), m.id.clone()))
+            .collect();
         lista.extend((0..VOCES).map(|i| Voz {
             id: format!("sid-{i}"),
             nombre: nombre_voz(i),
@@ -128,6 +158,7 @@ pub fn voces(env: &Entorno) -> Vec<Voz> {
             origen: "modelo",
             modelo_id: Some(m.id.clone()),
             tono: Some(tono(i)),
+            modelos: modelos.clone(),
         }));
     }
     lista.extend(guardadas(&env.rutas).into_iter().map(|v| Voz {
@@ -137,8 +168,15 @@ pub fn voces(env: &Entorno) -> Vec<Voz> {
         origen: "clonada",
         modelo_id: None,
         tono: None,
+        modelos: BTreeMap::new(),
     }));
     lista
+}
+
+/// Quita de las favoritas las voces que ya no existen.
+pub fn quitar_perdidas(env: &Entorno, favoritas: &mut Vec<String>) {
+    let hay = voces(env);
+    favoritas.retain(|f| hay.iter().any(|v| v.id == *f));
 }
 
 pub fn borrar_voz(rutas: &Rutas, id: &str) -> Resultado<()> {
@@ -329,13 +367,60 @@ async fn sintetizar(
 
 /// El modelo de clonar que toca. El pedido desde Texto a voz es el de voz, no
 /// el de clonar: en ese caso se ignora.
-fn modelo_de_clonar<'a>(env: &'a Entorno, pedido: Option<&str>) -> Resultado<&'a Modelo> {
+pub(crate) fn modelo_de_clonar<'a>(env: &'a Entorno, pedido: Option<&str>) -> Resultado<&'a Modelo> {
     let pedido = pedido.filter(|id| {
         env.catalogo
             .modelo(id)
             .is_some_and(|m| m.apartado == Apartado::Clonar)
     });
     env.modelo(Apartado::Clonar, pedido)
+}
+
+/// El motor de clonar abierto con una voz, para narrar varios textos seguidos.
+pub(crate) struct Narrador<'a> {
+    servidor: Servidor,
+    voz: &'a VozGuardada,
+    ref_text: String,
+    pub avisos: Vec<String>,
+}
+
+impl<'a> Narrador<'a> {
+    pub(crate) async fn abrir(
+        env: &Entorno,
+        modelo_id: Option<&str>,
+        voz: &'a VozGuardada,
+        ctx: &Contexto,
+    ) -> Resultado<Narrador<'a>> {
+        let modelo = modelo_de_clonar(env, modelo_id)?;
+        let ref_text = std::fs::read_to_string(archivo(&env.rutas, &voz.id, "txt"))
+            .map_err(|_| Error::nuevo("A esa voz le falta su texto. Vuelve a guardarla."))?;
+        let mut avisos = avisos_iniciales(&env.equipo);
+        let servidor = arrancar(env, modelo, &mut avisos, ctx).await?;
+        Ok(Narrador {
+            servidor,
+            voz,
+            ref_text,
+            avisos,
+        })
+    }
+
+    pub(crate) async fn narrar(
+        &self,
+        texto: &str,
+        salida: &Path,
+        idioma: &str,
+        ctx: &Contexto,
+    ) -> Resultado<()> {
+        let wav = sintetizar(&self.servidor, self.voz, &self.ref_text, texto, idioma, ctx).await?;
+        std::fs::write(salida, wav)?;
+        Ok(())
+    }
+
+    /// Devuelve los avisos.
+    pub(crate) async fn cerrar(self) -> Vec<String> {
+        self.servidor.cerrar().await;
+        self.avisos
+    }
 }
 
 /// Narra cada texto a su WAV con una voz guardada. Devuelve los avisos.
@@ -348,25 +433,19 @@ pub(crate) async fn narrar(
     idioma: &str,
     ctx: &Contexto,
 ) -> Resultado<Vec<String>> {
-    let modelo = modelo_de_clonar(env, modelo_id)?;
-    let ref_text = std::fs::read_to_string(archivo(&env.rutas, &voz.id, "txt"))
-        .map_err(|_| Error::nuevo("A esa voz le falta su texto. Vuelve a guardarla."))?;
-    let mut avisos = avisos_iniciales(&env.equipo);
-    let servidor = arrancar(env, modelo, &mut avisos, ctx).await?;
+    let narrador = Narrador::abrir(env, modelo_id, voz, ctx).await?;
     for (i, (texto, salida)) in textos.iter().zip(salidas).enumerate() {
         ctx.progreso(
             (textos.len() > 1).then(|| i as f32 / textos.len() as f32),
             "Generando con la voz clonada (en el procesador es lento)…",
         );
-        let wav = sintetizar(&servidor, voz, &ref_text, texto, idioma, ctx).await?;
-        std::fs::write(salida, wav)?;
+        narrador.narrar(texto, salida, idioma, ctx).await?;
     }
-    servidor.cerrar().await;
-    Ok(avisos)
+    Ok(narrador.cerrar().await)
 }
 
 /// Comprueba que lo recibido es audio, sin tocarlo.
-fn comprobar_audio(ruta: &Path) -> Resultado<()> {
+pub(crate) fn comprobar_audio(ruta: &Path) -> Resultado<()> {
     if leer_wav(ruta)?.0.is_empty() {
         return Err(Error::nuevo("El motor no generó audio."));
     }

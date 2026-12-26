@@ -268,7 +268,7 @@ mod pruebas {
     #[test]
     fn catalogo_incluido_es_valido() {
         let c = Catalogo::incluido().unwrap();
-        assert_eq!(c.modelos.len(), 18);
+        assert_eq!(c.modelos.len(), 19);
         for m in &c.modelos {
             assert!(m.comercial && !m.propia && m.bytes_total() > 0, "{}", m.id);
         }

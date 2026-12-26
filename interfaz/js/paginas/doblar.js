@@ -1,29 +1,38 @@
-import { el, texto, campo, selector, ponerOpciones, cabecera, selectorIA, botonPrincipal, compositor, campoArchivo, panelResultado, vacio, video, accionesArchivo, VIDEO } from "../componentes.js";
+import { el, texto, campo, selector, cabecera, selectorIA, botonPrincipal, compositor, campoArchivo, panelResultado, vacio, video, accionesArchivo, VIDEO } from "../componentes.js";
 import { estado, modeloEnUso, emitir } from "../estado.js";
 import { IDIOMAS } from "../formato.js";
 import { invocar } from "../puente.js";
+import { vozPorId, vocesPara, modeloDeVoz, vozQueHabla, queFaltaDe, esClonada } from "../voz/catalogo.js";
+import { botonDeVoz } from "../voz/generar.js";
 
 export default function doblar() {
   let trabajo = null;
-  const apartadoVoz = () => {
-    const v = estado.voces.find((x) => x.id === vozSel.value);
-    return v?.origen === "clonada" ? "clonar" : "voz";
-  };
+  let vozId = "";
   const archivo = campoArchivo({ etiqueta: "Video", extensiones: VIDEO, nombreFiltro: "Video", ayuda: "Sirven MP4, MOV, MKV, WEBM y AVI.", al: () => emitir(), grande: true });
-  const idioma = selector(Object.entries(IDIOMAS), "en");
-  const vozSel = selector([["", "Voz 1 (por defecto)"]], "", () => emitir());
+  const idioma = selector(Object.entries(IDIOMAS), "en", () => {
+    const r = vozQueHabla(vozId, idioma.value);
+    vozId = r.voz;
+    texto(cambio, r.frase);
+    emitir();
+  });
+  const cambio = el("p", { class: "ayuda", role: "status" });
+  const vozBoton = botonDeVoz({
+    elegida: () => vozId,
+    idioma: () => idioma.value,
+    alElegir: (id) => { vozId = id; texto(cambio, ""); emitir(); },
+  });
   const fondo = el("input", { type: "checkbox", checked: true });
 
   const iaTexto = selectorIA("transcribir", "Para escuchar");
   const iaTraducir = selectorIA("traducir", "Para traducir");
   const iaClonar = selectorIA("clonar", "Para narrar");
-  const iaVoz = selectorIA("voz", "Para narrar");
 
   const principal = botonPrincipal({
     etiqueta: "Doblar video",
-    apartados: () => ["transcribir", "traducir", apartadoVoz()],
+    modelos: () => [modeloEnUso("transcribir"), modeloEnUso("traducir"), modeloDeVoz(vozPorId(vozId), idioma.value)].filter(Boolean),
+    queFalta: queFaltaDe,
     alCrear: async () => {
-      trabajo = await invocar("doblar", { peticion: { video: archivo.valor(), idioma: idioma.value, voz: vozSel.value || null, conservar_fondo: fondo.checked } });
+      trabajo = await invocar("doblar", { peticion: { video: archivo.valor(), idioma: idioma.value, voz: vozId || null, conservar_fondo: fondo.checked } });
     },
   });
 
@@ -38,22 +47,22 @@ export default function doblar() {
 
   const form = compositor(principal, () => (archivo.valor() ? null : "Elige el video que quieres doblar."), {
     lienzo: [archivo],
-    franja: [campo("Doblar al", idioma), Object.assign(campo("Voz", vozSel), { className: "campo ancho" }),
+    franja: [campo("Doblar al", idioma), el("div", { class: "campo ancho" }, el("span", { class: "etiqueta", text: "Voz" }), vozBoton),
       el("label", { class: "casilla" }, fondo, el("span", { text: "Conservar el audio de fondo (música y ambiente)" }))],
+    extra: [cambio],
   });
 
   const nodo = el("div", { class: "pagina" },
     cabecera("Doblar video", "Vuelve a narrar tu video en otro idioma."),
-    el("div", { class: "selectores", role: "group", "aria-label": "IA en uso" }, iaTexto, iaTraducir, iaClonar, iaVoz),
+    el("div", { class: "selectores", role: "group", "aria-label": "IA en uso" }, iaTexto, iaTraducir, iaClonar),
     el("div", { class: "taller al-lado" }, form, panel));
   return {
     nodo,
     actualizar() {
-      ponerOpciones(vozSel, [["", "Voz 1 (por defecto)"], ...estado.voces.map((v) => [v.id, v.origen === "clonada" ? `${v.nombre} (clonada)` : v.nombre])]);
-      const usa = apartadoVoz();
-      iaClonar.hidden = usa !== "clonar";
-      iaVoz.hidden = usa !== "voz";
-      for (const s of [iaTexto, iaTraducir, iaClonar, iaVoz]) s.actualizar();
+      if (!vozPorId(vozId)) vozId = vocesPara(idioma.value)[0]?.id || "";
+      vozBoton.pintar();
+      iaClonar.hidden = !esClonada(vozPorId(vozId));
+      for (const s of [iaTexto, iaTraducir, iaClonar]) s.actualizar();
       principal.actualizar();
       panel.pintar(estado.trabajos.get(trabajo) || null);
     },

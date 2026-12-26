@@ -42,6 +42,8 @@ pub struct Ajustes {
     pub sin_avisos_version: bool,
     /// Modelo que el usuario eligió en cada apartado.
     pub elegidos: BTreeMap<Apartado, String>,
+    /// Ids de las voces marcadas como favoritas.
+    pub voces_favoritas: Vec<String>,
 }
 
 // A mano, para que el token no acabe en el registro.
@@ -55,6 +57,7 @@ impl fmt::Debug for Ajustes {
             .field("lateral_plegado", &self.lateral_plegado)
             .field("sin_avisos_version", &self.sin_avisos_version)
             .field("elegidos", &self.elegidos)
+            .field("voces_favoritas", &self.voces_favoritas)
             .finish()
     }
 }

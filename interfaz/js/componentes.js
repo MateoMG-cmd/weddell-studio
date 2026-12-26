@@ -197,10 +197,11 @@ export function selectorIA(apartado, etiqueta = "IA en uso") {
 }
 
 // Botón principal de un apartado: si falta una IA, ofrece descargarla.
-export function botonPrincipal({ etiqueta, apartados, alCrear, listo = () => true }) {
+export function botonPrincipal({ etiqueta, apartados, modelos = () => apartados().map(modeloEnUso), alCrear, listo = () => true, queFalta = () => "IA" }) {
   let faltan = [];
   let ocupado = false;
-  const b = boton(etiqueta, { clase: "primario grande" });
+  const rotulo = () => (typeof etiqueta === "function" ? etiqueta() : etiqueta);
+  const b = boton(rotulo(), { clase: "primario grande" });
   b.type = "submit";
   b.ejecutar = async () => {
     if (faltan.length) { for (const m of faltan) if (!descargaDe(m.id)) await descargarModelo(m); return; }
@@ -212,18 +213,18 @@ export function botonPrincipal({ etiqueta, apartados, alCrear, listo = () => tru
     emitir();
   };
   b.actualizar = () => {
-    const lista = apartados().map(modeloEnUso);
+    const lista = modelos();
     faltan = lista.filter((m) => m && !m.instalado);
     const bajando = faltan.map((m) => descargaDe(m.id)).filter(Boolean);
     if (faltan.length && bajando.length === faltan.length) {
       const media = bajando.reduce((s, t) => s + (t.progreso || 0), 0) / bajando.length;
-      ponerBoton(b, `Descargando IA, ${porciento(media)}`, "descargar");
+      ponerBoton(b, `Descargando ${queFalta(faltan).startsWith("las voces") ? "las voces" : "IA"}, ${porciento(media)}`, "descargar");
       b.disabled = true;
     } else if (faltan.length) {
-      ponerBoton(b, `Descargar IA (${tamano(bytesPorBajar(faltan))})`, "descargar");
+      ponerBoton(b, `Descargar ${queFalta(faltan)} (${tamano(bytesPorBajar(faltan))})`, "descargar");
       b.disabled = false;
     } else {
-      ponerBoton(b, etiqueta);
+      ponerBoton(b, rotulo());
       b.disabled = ocupado || lista.some((m) => !m) || !listo();
     }
     b.faltan = faltan.length > 0;

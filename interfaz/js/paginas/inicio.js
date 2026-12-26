@@ -1,160 +1,193 @@
-import { el, vaciar, texto, boton, ponerBoton, listaViva, estadoIA, descargarModelo, elegir, cabecera, nota, etiquetaBeta, NOTA_BETA } from "../componentes.js";
+// Inicio: qué se puede crear, una caja para escuchar un texto y lo último que se hizo.
+import { el, vaciar, texto, boton, ponerBoton, selector, ponerOpciones, cabecera, botonPrincipal, compositor, panelResultado, listaViva, reproductor, tocar, intentar } from "../componentes.js";
 import { icono } from "../iconos.js";
-import { estado, refrescar, modelosDe, modeloEnUso, descargaDe, bytesPorBajar } from "../estado.js";
-import { APARTADOS, tamano, gigas, porciento } from "../formato.js";
-import { invocar } from "../puente.js";
+import { estado, refrescar, emitir } from "../estado.js";
+import { fecha, nombreDe } from "../formato.js";
+import { invocar, urlDe } from "../puente.js";
+import { vozPorId, vocesPara, idiomasDisponibles, modeloDeVoz, vozQueHabla, queFaltaDe } from "../voz/catalogo.js";
+import { peticionDeVoz, hablar, botonDeVoz, llevarATextoAVoz } from "../voz/generar.js";
+import { pedirProyecto } from "./proyectos.js";
 
-// El mismo texto que da el recomendador.
-const MAC_INTEL = "Las Mac con procesador Intel no son compatibles: hace falta un chip de Apple (M1 o más nuevo), porque los motores de IA para Mac se publican para él.";
+const LIMITE = 20000;
+const CUANTOS = 5;
 
-const ICONOS = { traducir: "traducir" };
-
-// Cada columna dice qué parte de una escala fija llena; las escalas se explican debajo.
-const ESCALAS = { vram: 24, ram: 64, hilos: 32, disco: 500 };
-const sabe = (n) => typeof n === "number" && n > 0;
-
-function columnas(eq) {
-  const gpu = eq.gpu_principal == null ? null : eq.gpus[eq.gpu_principal];
-  const apple = gpu?.marca === "apple";
-  const dedicada = gpu && !gpu.integrada && !apple;
-  const col = (nombre, dato, escala, unidad, frase) => ({
-    nombre, frase: sabe(dato) || dato === 0 ? frase : "No se pudo leer en este equipo.",
-    valor: sabe(dato) || dato === 0 ? (unidad === "hilos" ? `${dato} hilos` : gigas(dato)) : "desconocido",
-    llena: sabe(dato) ? Math.min(1, dato / escala) : 0,
-    conocido: sabe(dato) || dato === 0,
-  });
-  const vram = apple ? eq.ram_gb * 0.7 : dedicada ? (sabe(gpu.vram_gb) ? gpu.vram_gb : null) : 0;
-  return [
-    col(apple ? "Memoria gráfica" : "VRAM", vram, ESCALAS.vram, "GB", apple ? "Se comparte con la memoria del equipo."
-      : !dedicada ? "Sin tarjeta dedicada." : vram >= 9.4 ? "Las imágenes salen rápido." : "Para IA de imagen ligeras."),
-    col("Memoria", eq.ram_gb, ESCALAS.ram, "GB", eq.ram_gb >= 15 ? "De sobra para voz y texto." : eq.ram_gb >= 7 ? "Alcanza para lo básico." : "Justa: usa IA ligeras."),
-    col("Libre ahora", eq.ram_libre_gb, ESCALAS.ram, "GB", "Memoria sin usar en este momento."),
-    col("Procesador", eq.hilos, ESCALAS.hilos, "hilos", eq.hilos >= 12 ? "Rápido para voz y texto." : eq.hilos >= 8 ? "Cumple bien." : "Tomará su tiempo."),
-    col("Disco libre", eq.disco_libre_gb, ESCALAS.disco, "GB", eq.disco_libre_gb >= 100 ? "Caben muchas IA." : eq.disco_libre_gb >= 20 ? "Caben algunas IA." : "Queda poco espacio."),
-  ];
-}
-
-function veredicto(eq) {
-  const gpu = eq.gpu_principal == null ? null : eq.gpus[eq.gpu_principal];
-  if (!gpu || gpu.integrada) return "Sin tarjeta dedicada: la voz irá bien; las imágenes tardarán o conviene hacerlas en la nube.";
-  if (gpu.vram_gb >= 23) return "Equipo muy potente: puedes hacer voz, imágenes y video aquí mismo.";
-  if (gpu.vram_gb >= 10) return "Buen equipo: voz e imágenes irán bien. El video exige más y puede ir justo.";
-  return "Tu tarjeta ayuda, con memoria limitada: la voz irá bien y las imágenes en modelos ligeros.";
-}
+// [dirección, nombre, frase]
+const HERRAMIENTAS = [
+  ["proyectos", "Proyectos", "Cuentos y guiones largos, con varias voces"],
+  ["transcribir", "Transcribir", "Pasa audio o video a texto"],
+  ["doblar", "Doblar video", "Cambia el idioma de un video"],
+  ["clonar", "Crear mi voz", "Que la app hable como tú (beta)"],
+  ["imagen", "Crear imagen", "Dibuja lo que describes"],
+  ["video", "Crear video", "Un clip a partir de texto o imagen"],
+];
 
 export default function inicio() {
-  const saludo = el("div", { class: "saludo" },
-    el("p", { text: "Te damos la bienvenida. Weddell Rustudio crea voz, texto, imágenes y video en tu computadora, con la IA que mejor le va a tu equipo." }),
+  let vozId = "";
+  let trabajo = null;
+  let sonar = false; // solo suena sola si la persona sigue aquí
+  let hecho = null; // el audio que se ve bajo la caja: { ruta, player, enHistorial }
+  let proyectos = [];
+
+  const bienvenida = el("div", { class: "saludo" },
+    el("p", { text: "Te damos la bienvenida. Escribe algo y escúchalo, o elige una herramienta." }),
     boton("Entendido", {
-      onclick: async () => {
+      onclick: () => intentar(async () => {
         await invocar("guardar_ajustes", { ajustes: { ...estado.ajustes, bienvenida_vista: true } });
         await refrescar("ajustes");
-      },
+      }),
     }));
-  const datos = el("dl", { class: "medidor" });
-  const juicio = el("p", { class: "veredicto" });
-  const nombres = el("p", { class: "equipo-nombre" });
-  const franja = el("section", { class: "equipo", "aria-label": "Tu equipo" },
-    el("div", {}, el("h2", { text: "Tu equipo" }), nombres), datos, juicio,
-    el("p", { class: "escala", text: `Columna llena: ${ESCALAS.vram} GB de VRAM, ${ESCALAS.ram} GB de memoria, ${ESCALAS.hilos} hilos de procesador o ${ESCALAS.disco} GB de disco libre.` }));
 
-  let recomendadas = [];
-  const todas = boton("Descargar las recomendadas", {
-    clase: "primario", icono: "descargar",
-    onclick: async () => { for (const m of recomendadas) if (!m.instalado && !descargaDe(m.id)) await descargarModelo(m); },
+  // ---------- la caja ----------
+  const cuadro = el("textarea", { class: "entrada", maxlength: LIMITE, "aria-label": "Texto para escuchar", placeholder: "Escribe algo y escúchalo…" });
+  const cambio = el("p", { class: "ayuda", role: "status" });
+  const idioma = selector([["es", "Español"]], "es", () => {
+    const r = vozQueHabla(vozId, idioma.value);
+    vozId = r.voz;
+    texto(cambio, r.frase);
+    actualizar();
   });
-  const lista = el("ul", { class: "lista" });
+  idioma.setAttribute("aria-label", "Idioma");
+  const vozBoton = botonDeVoz({
+    elegida: () => vozId,
+    idioma: () => idioma.value,
+    alElegir: (id) => { vozId = id; texto(cambio, ""); actualizar(); },
+  });
+  const mas = boton("Más opciones", {
+    clase: "discreto",
+    onclick: () => llevarATextoAVoz({ texto: cuadro.value, idioma: idioma.value, voz: vozId }),
+  });
+  const principal = botonPrincipal({
+    etiqueta: "Escuchar",
+    modelos: () => [modeloDeVoz(vozPorId(vozId), idioma.value)],
+    queFalta: queFaltaDe,
+    listo: () => !ocupado(),
+    alCrear: async () => {
+      hecho?.player.audio.pause();
+      hecho = null;
+      sonar = true;
+      trabajo = await hablar(peticionDeVoz({ texto: cuadro.value, idioma: idioma.value, voz: vozId }));
+    },
+  });
+  const ocupado = () => {
+    const t = estado.trabajos.get(trabajo);
+    return Boolean(trabajo) && (!t || t.estado === "en_marcha" || t.estado === "en_cola");
+  };
+  const form = compositor(principal, () => (cuadro.value.trim() ? null : "Escribe un texto para escucharlo."), {
+    lienzo: [cuadro],
+    franja: [el("div", { class: "campo ancho" }, vozBoton), el("div", { class: "campo" }, idioma), mas],
+  });
+  form.append(cambio);
+  form.classList.add("caja-inicio");
 
-  const pintarLista = listaViva(lista, ({ apartado }) => {
-    const ia = el("div", { class: "rec-ia" });
-    const tam = el("div", { class: "rec-tam" });
-    const accion = el("div", { class: "rec-accion" });
-    let firma = "";
-    let avance = null;
-    const nodo = el("li", { class: "rec" },
-      el("div", { class: "rec-apartado" }, icono(ICONOS[apartado] || apartado), APARTADOS[apartado]), ia, tam, accion);
+  const resultado = panelResultado({
+    etiqueta: "Tu audio",
+    vacio: () => [],
+    listo: (t) => {
+      const ruta = t.resultado.archivos[0];
+      const player = reproductor(ruta);
+      hecho = { ruta, player, enHistorial: false };
+      if (sonar) tocar(player.audio);
+      sonar = false;
+      return player;
+    },
+  });
+
+  // ---------- herramientas ----------
+  const herramientas = el("section", { "aria-label": "Herramientas" }, el("h2", { text: "Herramientas" }),
+    el("ul", { class: "herramientas" }, HERRAMIENTAS.map(([ancla, nombre, frase]) =>
+      el("li", {}, el("a", { class: "herramienta", href: `#${ancla}` }, el("b", { text: nombre }), el("span", { text: frase }))))));
+
+  // ---------- lo último ----------
+  let sonando = null; // { ruta, audio }
+  function oir(ruta, alCambiar) {
+    if (sonando?.ruta !== ruta) {
+      sonando?.audio.pause();
+      sonando = { ruta, audio: new Audio(urlDe(ruta)) };
+      for (const e of ["play", "pause", "ended"]) sonando.audio.addEventListener(e, alCambiar);
+    } else if (!sonando.audio.paused) { sonando.audio.pause(); return; }
+    tocar(sonando.audio);
+  }
+
+  const lista = el("ul", { class: "lista" });
+  const pintar = listaViva(lista, (primero) => {
+    let x = primero;
+    const nombre = el("p", { class: "reciente-nombre" });
+    const datos = el("p", { class: "ayuda" });
+    const esVoz = x.tipo === "voz";
+    const play = esVoz ? boton("", { clase: "solo-icono", icono: "reproducir", onclick: () => oir(x.dato.ruta, estadoPlay) }) : el("span", { class: "reciente-hueco" });
+    function estadoPlay() {
+      if (!esVoz) return;
+      const si = sonando?.ruta === x.dato.ruta && !sonando.audio.paused;
+      if (play.dataset.ic !== String(si)) { play.dataset.ic = String(si); vaciar(play, icono(si ? "pausa" : "reproducir")); }
+      play.setAttribute("aria-label", `${si ? "Pausar" : "Escuchar"}: ${nombre.textContent}`);
+    }
+    const abrir = boton(esVoz ? "Abrir" : "Continuar", {
+      onclick: () => {
+        if (!esVoz) { pedirProyecto(x.dato.id); return; }
+        const { texto: dicho, idioma: lengua, voz, velocidad } = x.dato;
+        llevarATextoAVoz(dicho ? { texto: dicho, idioma: lengua, voz, velocidad } : {});
+      },
+    });
+    const nodo = el("li", { class: "reciente" }, play, el("div", { class: "reciente-dato" }, nombre, datos), abrir);
     return {
       nodo,
-      actualizar({ modelo: m }) {
-        const bajando = m && descargaDe(m.id);
-        const usado = modeloEnUso(apartado)?.id === m?.id;
-        const nueva = `${m?.id}|${m?.instalado}|${Boolean(bajando)}|${usado}|${m?.evaluacion.estado}|${m?.evaluacion.motivo}`;
-        if (nueva !== firma) {
-          firma = nueva;
-          avance = null;
-          if (!m) {
-            const visual = apartado === "imagen" || apartado === "video";
-            vaciar(ia, el("strong", { text: visual ? "Mejor en la nube" : "Sin una IA que le quede" }),
-              el("p", { text: visual
-                ? "Tu equipo no alcanza para hacerlo aquí. En la nube se hace con Hugging Face: se envían tu descripción y tu imagen."
-                : "Ninguna IA de la biblioteca cabe en tu equipo. Libera memoria o espacio en disco." }));
-            tam.textContent = "";
-            vaciar(accion, el("a", { class: "boton", href: visual ? `#${apartado}` : "#biblioteca", text: visual ? "Usar la nube" : "Ver biblioteca" }));
-          } else {
-            vaciar(ia, el("strong", { text: m.nombre }), m.beta ? etiquetaBeta() : null, estadoIA(m.evaluacion),
-              el("p", { text: m.beta ? `${m.evaluacion.motivo} ${NOTA_BETA}.` : m.evaluacion.motivo }));
-            tam.textContent = tamano(m.bytes_total);
-            if (bajando) {
-              avance = boton("", { disabled: true });
-              vaciar(accion, avance);
-            } else if (!m.instalado) {
-              vaciar(accion, boton(m.bytes_descargados ? "Continuar" : "Descargar", {
-                icono: "descargar", "aria-label": `Descargar ${m.nombre}`, onclick: () => descargarModelo(m),
-              }));
-            } else if (usado) {
-              vaciar(accion, apartado === "traducir"
-                ? el("a", { class: "boton", href: "#doblar", text: "Ir a doblar" })
-                : el("a", { class: "boton", href: `#${apartado}`, text: "Abrir" }));
-            } else vaciar(accion, boton("Usar", { "aria-label": `Usar ${m.nombre}`, onclick: () => elegir(apartado, m.id) }));
-          }
-        }
-        if (avance && bajando) ponerBoton(avance, `Bajando ${porciento(bajando.progreso)}`);
+      actualizar(nuevo) {
+        x = nuevo;
+        const d = x.dato;
+        const todo = esVoz ? d.texto || nombreDe(d.ruta) : d.nombre;
+        const corto = todo.length > 80 ? `${todo.slice(0, 80)}…` : todo;
+        texto(nombre, corto);
+        texto(datos, esVoz ? `Texto a voz · ${fecha(x.fecha)}` : `Proyecto · ${d.listos} de ${d.parrafos} párrafos listos`);
+        abrir.setAttribute("aria-label", `${esVoz ? "Abrir" : "Continuar"}: ${corto}`);
+        estadoPlay();
       },
     };
   });
+  const recientes = el("section", { "aria-label": "Lo último que hiciste" }, el("h2", { text: "Lo último que hiciste" }), lista);
 
   const nodo = el("div", { class: "pagina" },
-    cabecera("Inicio", "Esto es lo que le recomendamos a tu equipo."),
-    saludo, franja,
-    el("section", { "aria-label": "IA recomendada por apartado" },
-      el("div", { class: "titulo-lista" }, el("h2", { text: "IA recomendada" }), todas), lista));
+    cabecera("¿Qué quieres crear?", "Las voces se crean en tu computadora."),
+    bienvenida,
+    el("div", { class: "inicio-voz" }, form, resultado),
+    herramientas, recientes);
 
-  let firmaEquipo = "";
-  return {
-    nodo,
-    actualizar() {
-      saludo.hidden = estado.ajustes.bienvenida_vista;
-      const eq = estado.equipo;
-      const firma = JSON.stringify(eq);
-      if (firma !== firmaEquipo) {
-        firmaEquipo = firma;
-        const gpu = eq.gpu_principal == null ? null : eq.gpus[eq.gpu_principal];
-        const tarjeta = !gpu ? "Sin tarjeta dedicada" : gpu.integrada ? `${gpu.nombre} (integrada)` : gpu.nombre;
-        texto(nombres, [tarjeta, eq.cpu].filter(Boolean).join(" · "));
-        vaciar(datos, columnas(eq).map((c) => {
-          const nivel = el("i");
-          nivel.style.height = `${Math.round(c.llena * 100)}%`;
-          return el("div", { class: "columna" },
-            el("dt", { text: c.nombre }),
-            el("dd", { class: "tubo", "aria-hidden": "true" }, nivel),
-            el("dd", { class: c.conocido ? "valor" : "valor desconocido", text: c.valor }),
-            el("dd", { class: "frase", text: c.frase }));
-        }));
-        const macIntel = eq.so === "macos" && eq.arquitectura === "x86_64";
-        texto(juicio, macIntel ? MAC_INTEL : veredicto(eq));
-      }
-      const filas = Object.keys(APARTADOS).filter((a) => modelosDe(a).length)
-        .map((apartado) => ({ apartado, modelo: modelosDe(apartado).find((m) => m.recomendado) || null }));
-      pintarLista(filas, (f) => f.apartado);
-      // Lo experimental se baja solo si la persona lo pide.
-      recomendadas = filas.map((f) => f.modelo).filter((m) => m && !m.beta);
-      const faltan = recomendadas.filter((m) => !m.instalado && !descargaDe(m.id));
-      const bytes = bytesPorBajar(faltan);
-      todas.disabled = !faltan.length;
-      todas.hidden = !recomendadas.length;
-      const bajando = recomendadas.some((m) => descargaDe(m.id));
-      ponerBoton(todas, faltan.length ? `Descargar las recomendadas (${tamano(bytes)})`
-        : bajando ? "Descargando las recomendadas" : "Ya tienes las recomendadas", "descargar");
-    },
-  };
+  function actualizar() {
+    bienvenida.hidden = estado.ajustes.bienvenida_vista;
+    ponerOpciones(idioma, idiomasDisponibles(idioma.value));
+    if (!vozPorId(vozId)) vozId = vocesPara(idioma.value)[0]?.id || "";
+    vozBoton.pintar();
+
+    const t = trabajo ? estado.trabajos.get(trabajo) : null;
+    resultado.pintar(t || null);
+    // Lo que se borra del historial deja de verse aquí.
+    if (hecho) {
+      const sigue = estado.historial.some((a) => a.ruta === hecho.ruta);
+      if (sigue) hecho.enHistorial = true;
+      else if (hecho.enHistorial) { hecho.player.audio.pause(); hecho = null; trabajo = null; resultado.pintar(null); }
+    }
+    resultado.hidden = !trabajo || !t;
+    principal.actualizar();
+    ponerBoton(mas, "Más opciones");
+
+    const ultimos = [
+      ...estado.historial.map((a) => ({ tipo: "voz", clave: a.ruta, fecha: a.fecha, dato: a })),
+      ...proyectos.map((p) => ({ tipo: "proyecto", clave: p.id, fecha: p.cambiado, dato: p })),
+    ].sort((a, b) => b.fecha - a.fecha).slice(0, CUANTOS);
+    recientes.hidden = !ultimos.length;
+    pintar(ultimos, (x) => x.clave);
+  }
+
+  async function alEntrar() {
+    refrescar("historial").catch(() => {});
+    // Sin la lista de proyectos, Inicio sigue sirviendo con lo demás.
+    proyectos = await invocar("proyectos").catch(() => []);
+    emitir();
+  }
+  function alSalir() {
+    sonar = false;
+    hecho?.player.audio.pause();
+    sonando?.audio.pause();
+  }
+
+  return { nodo, actualizar, alEntrar, alSalir };
 }

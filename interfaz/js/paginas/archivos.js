@@ -4,7 +4,7 @@ import { estado, refrescar } from "../estado.js";
 import { claseArchivo, tamano, fecha, esClonada, MOSTRAR_EN_CARPETA } from "../formato.js";
 import { invocar, urlDe } from "../puente.js";
 
-const CLASES = [["", "Todo"], ["audio", "Audio"], ["texto", "Textos y subtítulos"], ["imagen", "Imágenes"], ["video", "Videos"]];
+const CLASES = [["", "Todo"], ["audio", "Audio"], ["texto", "Textos y subtítulos"], ["imagen", "Imágenes"], ["video", "Videos"], ["proyectos", "Proyectos"]];
 const ICONOS = { audio: "voz", texto: "transcribir", imagen: "imagen", video: "video" };
 
 function ver(a, clase) {
@@ -43,7 +43,7 @@ function fila(a) {
       },
     }));
   const nodo = el("li", { class: "archivo" }, miniatura, el("div", {}, el("p", { class: "archivo-nombre", text: a.nombre }), esClonada(a.ruta) ? etiquetaClon() : null, info), acciones, extra);
-  return { nodo, actualizar: (x) => texto(info, `${fecha(x.fecha)} · ${tamano(x.bytes)}`) };
+  return { nodo, actualizar: (x) => texto(info, [x.tipo === "proyectos" && "Proyecto", fecha(x.fecha), tamano(x.bytes)].filter(Boolean).join(" · ")) };
 }
 
 export default function archivos() {
@@ -53,7 +53,7 @@ export default function archivos() {
   const sin = vacio("Todavía no hay nada aquí", "Lo que crees se guarda solo y aparece en esta lista.", el("a", { class: "boton", href: "#voz", text: "Crear mi primer audio" }));
   const nodo = el("div", { class: "pagina" }, cabecera("Mis archivos", "Todo lo que has creado, en un solo lugar."), filtro, sin, lista);
   function actualizar() {
-    const visibles = estado.archivos.filter((a) => !filtro.valor() || claseArchivo(a.ruta) === filtro.valor());
+    const visibles = estado.archivos.filter((a) => !filtro.valor() || (filtro.valor() === "proyectos" ? a.tipo === "proyectos" : claseArchivo(a.ruta) === filtro.valor()));
     sin.hidden = visibles.length > 0;
     lista.hidden = !visibles.length;
     pintar(visibles, (a) => a.ruta);

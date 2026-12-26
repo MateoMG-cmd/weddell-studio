@@ -1,4 +1,4 @@
-import { el, vaciar, texto, boton, segmentos, campo, selector, ponerOpciones, barra, ponerBarra, estadoIA, listaViva, cabecera, vacio, nota, dialogo, confirmar, intentar, aviso, descargarModelo, elegir, etiquetaBeta, NOTA_BETA, nuevoId } from "../componentes.js";
+import { el, vaciar, texto, boton, segmentos, campo, selector, ponerOpciones, barra, ponerBarra, estadoIA, listaViva, vacio, nota, dialogo, confirmar, intentar, aviso, descargarModelo, elegir, etiquetaBeta, NOTA_BETA, nuevoId } from "../componentes.js";
 import { icono } from "../iconos.js";
 import { estado, refrescar, descargaDe, bytesPorBajar, bytesQueLibera, modeloEnUso } from "../estado.js";
 import { APARTADOS, tamano, idiomasTexto, porciento, nombreDe } from "../formato.js";
@@ -49,7 +49,9 @@ function fila(inicial) {
     actualizar(nuevo) {
       m = nuevo;
       const t = descargaDe(m.id);
-      const usado = m.instalado && modeloEnUso(m.apartado)?.id === m.id;
+      // Las voces se eligen por voz e idioma: ninguna IA de voz se marca «en uso».
+      const elegible = m.apartado !== "voz";
+      const usado = elegible && m.instalado && modeloEnUso(m.apartado)?.id === m.id;
       const parcial = !m.instalado && m.bytes_descargados > 0;
       const nueva = JSON.stringify([m.nombre, m.instalado, Boolean(t), parcial, usado, m.recomendado, m.evaluacion, m.propia, m.beta]);
       if (nueva !== firma) {
@@ -74,7 +76,7 @@ function fila(inicial) {
         const lista = [];
         if (t) lista.push(boton("Pausar", conNombre("Pausar", { icono: "pausa", onclick: () => intentar(async () => { await invocar("pausar_descarga", { id: m.id }); await refrescar("modelos"); }) })));
         else if (!m.instalado) lista.push(boton(parcial ? "Continuar" : "Descargar", conNombre(parcial ? "Continuar" : "Descargar", { icono: "descargar", onclick: () => descargarModelo(m) })));
-        else if (!usado) lista.push(boton("Usar", conNombre("Usar", { onclick: () => elegir(m.apartado, m.id) })));
+        else if (elegible && !usado) lista.push(boton("Usar", conNombre("Usar", { onclick: () => elegir(m.apartado, m.id) })));
         if (m.instalado || parcial) lista.push(boton("", conNombre("Borrar", { clase: "discreto peligro solo-icono", icono: "borrar", title: "Borrar", onclick: borrar })));
         if (m.propia && !t) lista.push(boton("Quitar", conNombre("Quitar", { clase: "discreto", onclick: quitar })));
         vaciar(acciones, lista);
@@ -204,8 +206,9 @@ export default function biblioteca() {
   const lista = el("ul", { class: "lista" });
   const pintar = listaViva(lista, fila);
   const sin = vacio("Ninguna IA coincide", "Cambia el apartado, borra la búsqueda o apaga el filtro de tu equipo.");
-  const nodo = el("div", { class: "pagina" },
-    cabecera("Biblioteca de IA", "Descarga, cambia o añade las IA del estudio.", boton("Añadir IA", { icono: "mas", onclick: anadir })),
+  const nodo = el("div", { class: "panel" },
+    el("div", { class: "panel-cabeza" }, el("p", { class: "ayuda", text: "Descarga, cambia o añade las IA del estudio." }),
+      boton("Añadir IA", { icono: "mas", onclick: anadir })),
     el("div", { class: "filtros" }, filtro,
       el("div", { class: "filtros-fila" }, buscar, el("label", { class: "casilla interruptor" }, soloBien, el("span", { text: "Solo las que van bien en mi equipo" })))),
     sin, lista);

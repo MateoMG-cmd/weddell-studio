@@ -1,6 +1,6 @@
 [package]
 name = "weddell-nucleo"
-version = "2.1.0"
+version = "2.2.0"
 edition = "2021"
 license = "MIT"
 description = "Núcleo de Weddell Rustudio: equipo, catálogo, recomendador y descargas"

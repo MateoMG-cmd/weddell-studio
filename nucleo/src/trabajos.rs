@@ -32,6 +32,7 @@ pub enum TipoTrabajo {
     Doblar,
     Imagen,
     Video,
+    Proyecto,
     Descarga,
 }
 
@@ -81,6 +82,8 @@ struct Ficha {
     pausar: bool,
     ultimo_aviso: Instant,
     aviso_programado: bool,
+    /// Lo que falta por hacer; `None` en cuanto empieza o se detiene.
+    hacer: Option<Hacer>,
 }
 
 #[derive(Default)]
@@ -178,7 +181,7 @@ impl Contexto {
 
 type Tarea = Pin<Box<dyn Future<Output = Result<ResultadoTrabajo, Error>> + Send>>;
 type Hacer = Box<dyn FnOnce(Contexto) -> Tarea + Send>;
-type Encargo = (String, CancellationToken, Hacer);
+type Encargo = (String, CancellationToken);
 
 #[derive(Default)]
 struct Colas {
@@ -233,6 +236,7 @@ impl Trabajos {
             .map_or(0, |d| d.as_millis());
         let id = format!("t{ahora}-{}", self.siguiente.fetch_add(1, Ordering::Relaxed));
         let cancelar = CancellationToken::new();
+        let hacer: Hacer = Box::new(move |ctx| Box::pin(hacer(ctx)));
         {
             let mut mapa = self.publicador.mapa();
             let mut ficha = Ficha {
@@ -251,12 +255,12 @@ impl Trabajos {
                 pausar: false,
                 ultimo_aviso: Instant::now(),
                 aviso_programado: false,
+                hacer: Some(hacer),
             };
             self.publicador.avisar(&mut ficha);
             mapa.orden.push(id.clone());
             mapa.fichas.insert(id.clone(), ficha);
         }
-        let hacer: Hacer = Box::new(move |ctx| Box::pin(hacer(ctx)));
         let mut colas = self.colas.lock().unwrap_or_else(PoisonError::into_inner);
         let (cola, a_la_vez) = if tipo == TipoTrabajo::Descarga {
             (&mut colas.descargas, 2)
@@ -264,7 +268,7 @@ impl Trabajos {
             (&mut colas.ia, 1)
         };
         let cola = cola.get_or_insert_with(|| self.abrir_cola(a_la_vez));
-        let _ = cola.send((id.clone(), cancelar, hacer));
+        let _ = cola.send((id.clone(), cancelar));
         id
     }
 
@@ -275,7 +279,7 @@ impl Trabajos {
         let publicador = self.publicador.clone();
         let huecos = Arc::new(Semaphore::new(a_la_vez));
         self.publicador.runtime.spawn(async move {
-            while let Some((id, cancelar, hacer)) = recibo.recv().await {
+            while let Some((id, cancelar)) = recibo.recv().await {
                 let hueco = tokio::select! {
                     h = huecos.clone().acquire_owned() => h,
                     // Cancelado en la cola: su estado ya se publicó.
@@ -285,7 +289,7 @@ impl Trabajos {
                 if cancelar.is_cancelled() {
                     continue;
                 }
-                tokio::spawn(correr(publicador.clone(), id, cancelar, hacer, hueco));
+                tokio::spawn(correr(publicador.clone(), id, cancelar, hueco));
             }
         });
         envio
@@ -346,10 +350,15 @@ impl Trabajos {
         }
         f.pausar = pausar;
         f.cancelar.cancel();
+        let mut sin_hacer = None;
         if f.trabajo.estado == EstadoTrabajo::EnCola {
+            // Lo que tuviera reservado queda libre ya, sin esperar su turno.
+            sin_hacer = f.hacer.take();
             marcar_detenido(&mut f.trabajo, pausar);
             self.publicador.avisar(f);
         }
+        drop(mapa);
+        drop(sin_hacer);
         true
     }
 }
@@ -368,10 +377,9 @@ async fn correr(
     publicador: Arc<Publicador>,
     id: String,
     cancelar: CancellationToken,
-    hacer: Hacer,
     _hueco: OwnedSemaphorePermit,
 ) {
-    {
+    let hacer = {
         let mut mapa = publicador.mapa();
         let Some(f) = mapa.fichas.get_mut(&id) else {
             return;
@@ -379,10 +387,14 @@ async fn correr(
         if f.trabajo.estado != EstadoTrabajo::EnCola {
             return;
         }
+        let Some(hacer) = f.hacer.take() else {
+            return;
+        };
         f.trabajo.estado = EstadoTrabajo::EnMarcha;
         f.trabajo.mensaje = "Empezando".to_string();
         publicador.avisar(f);
-    }
+        hacer
+    };
     let contexto = Contexto {
         destino: Some((publicador.clone(), id.clone())),
         cancelar: cancelar.clone(),
@@ -489,6 +501,28 @@ mod pruebas {
         let x = hasta_terminar(&t, &tres).await;
         assert_eq!((x.estado, x.error.as_deref()), (EstadoTrabajo::Error, Some("falló")));
         assert!(!t.cancelar(&tres));
+    }
+
+    #[tokio::test]
+    async fn cancelar_en_cola_suelta_el_trabajo_al_momento() {
+        let t = Trabajos::nuevo();
+        let espera = |ctx: Contexto| async move {
+            ctx.al_cancelar().await;
+            Err(Error::Cancelado)
+        };
+        t.encolar(TipoTrabajo::Voz, "1", None, espera);
+        t.encolar(TipoTrabajo::Voz, "2", None, espera);
+        // El tercero está detrás de otro que también espera su turno.
+        let guardado = Arc::new(());
+        let suyo = guardado.clone();
+        let tres = t.encolar(TipoTrabajo::Proyecto, "3", None, |_| async move {
+            drop(suyo);
+            Ok(ResultadoTrabajo::default())
+        });
+        tokio::time::sleep(Duration::from_millis(50)).await;
+        assert!(t.cancelar(&tres));
+        assert_eq!(Arc::strong_count(&guardado), 1);
+        t.cancelar_todos();
     }
 
     #[tokio::test]

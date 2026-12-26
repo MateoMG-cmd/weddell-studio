@@ -106,6 +106,23 @@
         {"so": "linux", "arquitectura": "x86_64", "aceleracion": "cuda", "ejecutable": "crispasr", "archivos": [
           {"url": "https://github.com/CrispStrobe/CrispASR/releases/download/v0.8.61/crispasr-linux-x86_64-cuda.tar.gz", "destino": "crispasr-linux-x86_64-cuda.tar.gz", "bytes": 277485461, "sha256": "52f59ba938dffcf8283b050ab70e3c8825115ea0836395adce8754d528bb050d", "rol": "paquete"}
         ]}
+    ]},
+    {"id": "pocket", "nombre": "Pocket TTS", "version": "v4.0.1", "licencia": "MIT", "variantes": [
+        {"so": "windows", "arquitectura": "x86_64", "aceleracion": "cpu", "ejecutable": "pocket-tts.exe", "archivos": [
+          {"url": "https://github.com/kyutai-labs/pocket-tts/releases/download/v4.0.1/pocket-tts-3.3.0-x86_64-pc-windows-msvc.zip", "destino": "pocket-tts-3.3.0-x86_64-pc-windows-msvc.zip", "bytes": 7914990, "sha256": "98753041f2e65744b989776f87bccb93f1f574a08afe1890c5427ec94cd6309c", "rol": "paquete"}
+        ]},
+        {"so": "linux", "arquitectura": "x86_64", "aceleracion": "cpu", "ejecutable": "pocket-tts", "archivos": [
+          {"url": "https://github.com/kyutai-labs/pocket-tts/releases/download/v4.0.1/pocket-tts-3.3.0-x86_64-unknown-linux-gnu.tar.gz", "destino": "pocket-tts-3.3.0-x86_64-unknown-linux-gnu.tar.gz", "bytes": 8641335, "sha256": "9abff0aa138a804e44052952d8c3bdaae247fb267ca8f4b83fe178897d1a0559", "rol": "paquete"}
+        ]},
+        {"so": "linux", "arquitectura": "aarch64", "aceleracion": "cpu", "ejecutable": "pocket-tts", "archivos": [
+          {"url": "https://github.com/kyutai-labs/pocket-tts/releases/download/v4.0.1/pocket-tts-3.3.0-aarch64-unknown-linux-gnu.tar.gz", "destino": "pocket-tts-3.3.0-aarch64-unknown-linux-gnu.tar.gz", "bytes": 8172287, "sha256": "2b9a727bffd86ea6d73370d675cbd91a7db118f11b7f5a60343c2d5da12b187a", "rol": "paquete"}
+        ]},
+        {"so": "macos", "arquitectura": "x86_64", "aceleracion": "cpu", "ejecutable": "pocket-tts", "archivos": [
+          {"url": "https://github.com/kyutai-labs/pocket-tts/releases/download/v4.0.1/pocket-tts-3.3.0-x86_64-apple-darwin.tar.gz", "destino": "pocket-tts-3.3.0-x86_64-apple-darwin.tar.gz", "bytes": 8376592, "sha256": "f04baa94d4fc47a689cc9f11ca2b0ba869dc002f9e78e15d387c6ecaeb1d654b", "rol": "paquete"}
+        ]},
+        {"so": "macos", "arquitectura": "aarch64", "aceleracion": "cpu", "ejecutable": "pocket-tts", "archivos": [
+          {"url": "https://github.com/kyutai-labs/pocket-tts/releases/download/v4.0.1/pocket-tts-3.3.0-aarch64-apple-darwin.tar.gz", "destino": "pocket-tts-3.3.0-aarch64-apple-darwin.tar.gz", "bytes": 7696220, "sha256": "ee9ca6c7c000ee72c5846e3a8ba01d08f56636d94a614d2259c3f12b8fd69afa", "rol": "paquete"}
+        ]}
     ]}
   ],
   "modelos": [
@@ -227,6 +244,38 @@
         {"url": "https://huggingface.co/QuantStack/Wan2.2-TI2V-5B-GGUF/resolve/main/Wan2.2-TI2V-5B-Q8_0.gguf", "destino": "wan22/Wan2.2-TI2V-5B-Q8_0.gguf", "bytes": 5400179040, "rol": "difusion"},
         {"url": "https://huggingface.co/Comfy-Org/Wan_2.2_ComfyUI_Repackaged/resolve/main/split_files/vae/wan2.2_vae.safetensors", "destino": "wan22/wan2.2_vae.safetensors", "bytes": 1409400960, "rol": "vae"},
         {"url": "https://huggingface.co/city96/umt5-xxl-encoder-gguf/resolve/main/umt5-xxl-encoder-Q8_0.gguf", "destino": "compartidos/umt5-xxl-encoder-Q8_0.gguf", "bytes": 6043068256, "rol": "t5"}
+      ]
+    },
+    {
+      "id": "pocket-es", "apartado": "voz", "nombre": "Voces en español",
+      "resumen": "21 voces naturales para leer en español. Se generan en tu equipo, sin tarjeta gráfica.",
+      "motor": "pocket", "licencia": "CC-BY-4.0", "comercial": true, "idiomas": ["es"],
+      "calidad": 5, "velocidad": 5, "vram_min_gb": 0, "vram_ideal_gb": 0, "ram_min_gb": 4, "cpu": "bien",
+      "aceleraciones": [], "auxiliares": [], "oculto": false,
+      "archivos": [
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/1e08e6a23401048648a9fdcfde2f89348215c2a7/languages/spanish/model.safetensors", "destino": "pocket/es/model.safetensors", "bytes": 219029196, "sha256": "c4988ff376692f2ab1e85b17350755b08f16e49c0b5f0de8b271efa9abd71de7", "rol": "modelo"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/4e1e0a3e611c51c0b4ed8174fc10f32a54644303/languages/spanish/tokenizer.json", "destino": "pocket/es/tokenizer.json", "bytes": 246610, "sha256": "9ade09bbdc64ab2b59952b90773fa0890b780ece4fd5aef0d36a00c6ad5f0531", "rol": "tokenizador"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/lola.safetensors", "destino": "pocket/es/lola.safetensors", "bytes": 5457720, "sha256": "967b8f08639345ff5ad1a912a5542fe421518c3f80b87d52078c6726348ab1e7", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/giovanni.safetensors", "destino": "pocket/es/giovanni.safetensors", "bytes": 4130608, "sha256": "3f4b9e1779eeb65311494e6571a024725d8e2027ebd43b4dc924c11f347b86be", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/estelle.safetensors", "destino": "pocket/es/estelle.safetensors", "bytes": 7571256, "sha256": "ea11513a9654bc2fdd460328eb54ae4de389eb192744e9e5ca06fd3d2c4832cf", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/alba.safetensors", "destino": "pocket/es/alba.safetensors", "bytes": 6244152, "sha256": "3054baa9d54a47667ff333a95f4d3ed9dc7d31ada1fe99cee334d2bb6f1a5029", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/anna.safetensors", "destino": "pocket/es/anna.safetensors", "bytes": 7620408, "sha256": "1a8b159d01e983321c8be53b9acfcf66fe069ac9b03e5432043972ebc8bd36f3", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/azelma.safetensors", "destino": "pocket/es/azelma.safetensors", "bytes": 7178040, "sha256": "acd979cb34fc704a50c57abb222adca6cd99e524e1385e8ebe4b3ad607efd5cd", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/charles.safetensors", "destino": "pocket/es/charles.safetensors", "bytes": 6195000, "sha256": "e3571dae96c2a1fdac148a1c474ae48f4b1fcd696dabbaa753d64514c294ef3c", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/eponine.safetensors", "destino": "pocket/es/eponine.safetensors", "bytes": 6932280, "sha256": "be444e3b6fb51e70d8cb8df09c8e3905e3f3c1006fb139532f2b67d1bbc5774c", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/eve.safetensors", "destino": "pocket/es/eve.safetensors", "bytes": 6145848, "sha256": "034a2fb66ce02cb19a246f64d0f5a1c4a3a04688b067fa6ba3c7e61b5c15dab0", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/fantine.safetensors", "destino": "pocket/es/fantine.safetensors", "bytes": 6440760, "sha256": "3156e3afa0457d0ab3f7440b9eb59bc3c41b19392652e6dca402367e2a7b6f79", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/george.safetensors", "destino": "pocket/es/george.safetensors", "bytes": 5900088, "sha256": "8b5557373a1089c736b417871d64562b113a71d132b0b831c98cf4f0a391f4ce", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/jane.safetensors", "destino": "pocket/es/jane.safetensors", "bytes": 7325496, "sha256": "a1f1c36c155e84da0bce58d635128059413e618324d47f9679aa012d8bdeb9a0", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/mary.safetensors", "destino": "pocket/es/mary.safetensors", "bytes": 5949240, "sha256": "b2175122cc79a6e54ff0b347bf6f942f59e6d50c20d8e60ad0baa708e030164f", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/michael.safetensors", "destino": "pocket/es/michael.safetensors", "bytes": 7128888, "sha256": "3512b08d2594526394297c018ecf5cd78995adbae15160b71ce6f1cc2f75642a", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/paul.safetensors", "destino": "pocket/es/paul.safetensors", "bytes": 6833976, "sha256": "f12174f23762f26ca8808bc438273c709d851cffebf3338ee1c7361233f881f1", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/vera.safetensors", "destino": "pocket/es/vera.safetensors", "bytes": 6686520, "sha256": "5c6000c09ee493cd14d84051c5e6f09ce0afd5907d9b79ff840d00636c335a56", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/bill_boerst.safetensors", "destino": "pocket/es/bill_boerst.safetensors", "bytes": 6539064, "sha256": "c31f843c7ed974e16d13a2a6af5936db04b3088557b5d6d539248a4828c1c792", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/caro_davy.safetensors", "destino": "pocket/es/caro_davy.safetensors", "bytes": 5064504, "sha256": "902c51bc924990679b291ada1f1d8062e1d99de99611070012edcffba20b9500", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/peter_yearsley.safetensors", "destino": "pocket/es/peter_yearsley.safetensors", "bytes": 3639088, "sha256": "7520b713d83595c2f7492d46562c7b03721befef81848c0c002b565c575a0d5c", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/stuart_bell.safetensors", "destino": "pocket/es/stuart_bell.safetensors", "bytes": 5064504, "sha256": "ad7aa629e9be2f9b8f09abb1ce48cf3468f625b048ca7fd3e2204db04926507b", "rol": "voz"},
+        {"url": "https://huggingface.co/kyutai/pocket-tts-without-voice-cloning/resolve/0fc18535ef60b43603130f82832a2b6dbbe6b04b/languages/spanish/embeddings/marius.safetensors", "destino": "pocket/es/marius.safetensors", "bytes": 6244152, "sha256": "9f5efb293cb02ffe40e8ae8e54633a30c5cc00dd67081d0031d4358131c48b1e", "rol": "voz"}
       ]
     },
     {

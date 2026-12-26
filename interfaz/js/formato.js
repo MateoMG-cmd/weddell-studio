@@ -1,6 +1,6 @@
 export const APARTADOS = {
   voz: "Texto a voz",
-  clonar: "Clonar voz",
+  clonar: "Crear mi voz",
   transcribir: "Transcribir",
   traducir: "Traducir",
   imagen: "Crear imagen",
@@ -37,6 +37,7 @@ export function tamano(bytes) {
 }
 
 export const gigas = (n) => (n < 0 ? "desconocido" : `${num(n, n < 10 ? 1 : 0)} GB`);
+export const textoVelocidad = (v) => (v === 1 ? "Normal" : `${v.toFixed(2)} veces`);
 export const porciento = (p) => `${Math.round((p || 0) * 100)} %`;
 
 export function reloj(segundos) {

@@ -10,7 +10,7 @@ export const estado = {
   archivos: [],
   historial: [], // audios de Texto a voz, lo más nuevo primero
   novedad: null, // versión más nueva de la app: { version, enlace }
-  ajustes: { donde_visual: "auto", token_hf: "", tema: "sistema", bienvenida_vista: true },
+  ajustes: { donde_visual: "auto", token_hf: "", tema: "sistema", bienvenida_vista: true, voces_favoritas: [] },
 };
 
 const oyentes = new Set();

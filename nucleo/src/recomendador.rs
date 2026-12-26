@@ -406,6 +406,15 @@ mod pruebas {
     }
 
     #[test]
+    fn en_voz_se_recomienda_pocket() {
+        let c = Catalogo::incluido().unwrap();
+        for e in [equipo::sin_gpu(), equipo::amd_integrada(), equipo::rtx3060(), equipo::mac_m1()] {
+            let r = recomendar(Apartado::Voz, &c.modelos, &e);
+            assert_eq!(r.as_deref(), Some("pocket-es"), "{}", e.cpu);
+        }
+    }
+
+    #[test]
     fn propios_y_no_comerciales_no_se_recomiendan() {
         let mut modelos = Catalogo::incluido().unwrap().modelos;
         for m in &mut modelos {

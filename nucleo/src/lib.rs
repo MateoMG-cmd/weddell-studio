@@ -12,6 +12,7 @@ pub mod motores;
 pub mod novedades;
 pub mod nube;
 pub mod propias;
+pub mod proyectos;
 pub mod recomendador;
 pub mod rutas;
 pub mod tareas;

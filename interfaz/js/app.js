@@ -1,26 +1,33 @@
-import { el, vaciar, texto, boton, barra, ponerBarra, intentar, aviso, etiquetaBeta } from "./componentes.js";
+import { el, vaciar, texto, boton, barra, ponerBarra, intentar, aviso } from "./componentes.js";
 import { icono, logo } from "./iconos.js";
-import { estado, suscribir, iniciar, trabajosVivos, emitir, modeloEnUso, buscarVersion } from "./estado.js";
+import { estado, suscribir, iniciar, trabajosVivos, emitir, buscarVersion } from "./estado.js";
 import { invocar, simulado } from "./puente.js";
 import { actualizarApp } from "./actualizar.js";
 import { porciento, ES_MAC } from "./formato.js";
 import inicio from "./paginas/inicio.js";
 import voz from "./paginas/voz.js";
+import proyectos from "./paginas/proyectos.js";
+import voces from "./paginas/voces.js";
 import clonar from "./paginas/clonar.js";
 import transcribir from "./paginas/transcribir.js";
 import doblar from "./paginas/doblar.js";
 import imagen from "./paginas/imagen.js";
 import video from "./paginas/video.js";
-import biblioteca from "./paginas/biblioteca.js";
+import ia from "./paginas/ia.js";
 import archivos from "./paginas/archivos.js";
 import ajustes from "./paginas/ajustes.js";
 
-const SECCIONES = [
-  ["inicio", "Inicio", inicio], ["voz", "Texto a voz", voz], ["clonar", "Clonar voz", clonar],
-  ["transcribir", "Transcribir", transcribir], ["doblar", "Doblar video", doblar],
-  ["imagen", "Crear imagen", imagen], ["video", "Crear video", video],
-  ["biblioteca", "Biblioteca de IA", biblioteca], ["archivos", "Mis archivos", archivos], ["ajustes", "Ajustes", ajustes],
+// El menú por grupos: [título del grupo, secciones]. El último grupo va al pie.
+const GRUPOS = [
+  [null, [["inicio", "Inicio", inicio]]],
+  ["Voz", [["voz", "Texto a voz", voz], ["proyectos", "Proyectos", proyectos], ["voces", "Voces", voces]]],
+  ["Audio y video", [["transcribir", "Transcribir", transcribir], ["doblar", "Doblar video", doblar]]],
+  ["Crear", [["imagen", "Crear imagen", imagen], ["video", "Crear video", video]]],
 ];
+const AL_PIE = [["archivos", "Mis archivos", archivos], ["ia", "IA y equipo", ia], ["ajustes", "Ajustes", ajustes]];
+// Sin entrada propia en el menú: marcan la sección de la que cuelgan.
+const APARTE = [["clonar", "Crear mi voz", clonar, "voces"]];
+const SECCIONES = [...GRUPOS.flatMap(([, s]) => s), ...AL_PIE, ...APARTE];
 
 const contenido = document.getElementById("contenido");
 const paginas = new Map();
@@ -112,7 +119,7 @@ function pintarNovedad() {
     type: "button", class: "nav-enlace novedad", "data-version": n.version, "data-etiqueta": `${n.bytes ? "Actualizar a" : "Descargar"} la versión ${n.version}`,
     onclick: actualizarApp,
   }, icono("descargar"), el("span", {}, el("b", { text: "Nueva versión" }), el("small", { text: `${n.bytes ? "Actualizar a" : "Descargar"} la ${n.version}` }))));
-  lateral.insertBefore(novedad, lateral.querySelector(".lateral-pie"));
+  lateral.querySelector(".nav-pie").prepend(novedad);
 }
 
 // Al abrir y una vez al día si se queda abierta. Sin internet no molesta.
@@ -131,12 +138,16 @@ function vigilarVersion() {
 function armarLateral() {
   plegar = conEtiqueta(el("button", { type: "button", class: "plegar", "aria-controls": "lateral", onclick: alternarLateral }, icono("panel")));
   lateral.append(el("div", { class: "lateral-cabeza" }, el("div", { class: "marca" }, logo(), el("span", { text: "Weddell Rustudio" })), plegar));
-  for (const [id, nombre] of SECCIONES) {
+  const enlace = ([id, nombre]) => {
     const a = conEtiqueta(el("a", { class: "nav-enlace", href: `#${id}`, "data-etiqueta": nombre, onclick: () => cerrarEncima(false) }, icono(id), el("span", { text: nombre })));
     enlaces.set(id, a);
-    if (id === "biblioteca") lateral.append(el("div", { class: "nav-separa", "aria-hidden": "true" }));
-    lateral.append(a);
-  }
+    return a;
+  };
+  GRUPOS.forEach(([titulo, secciones], i) => {
+    const rotulo = titulo && el("p", { class: "nav-grupo", id: `grupo-${i}`, text: titulo });
+    lateral.append(el("div", { class: "nav-bloque", role: titulo && "group", "aria-labelledby": rotulo?.id }, rotulo, secciones.map(enlace)));
+  });
+  lateral.append(el("div", { class: "nav-bloque nav-pie" }, AL_PIE.map(enlace)));
   if (simulado) lateral.append(el("p", { class: "lateral-pie", text: "Datos de ejemplo" }));
   document.body.append(emergente);
   lateral.addEventListener("scroll", ocultarEtiqueta);
@@ -150,17 +161,11 @@ function armarLateral() {
   aplicarLateral();
 }
 
-// "Beta" junto a Clonar voz mientras la IA de ese apartado sea experimental.
-function marcarBeta() {
-  const a = enlaces.get("clonar");
-  const beta = Boolean(modeloEnUso("clonar")?.beta);
-  const puesta = a.querySelector(".etiqueta-beta");
-  if (beta && !puesta) a.append(etiquetaBeta());
-  else if (!beta) puesta?.remove();
-}
-
 function navegar(enfocar) {
-  const id = SECCIONES.some(([s]) => s === location.hash.slice(1)) ? location.hash.slice(1) : "inicio";
+  // #biblioteca es una pestaña de IA y equipo.
+  const ancla = location.hash.slice(1);
+  const pedida = ancla === "biblioteca" ? "ia" : ancla;
+  const id = SECCIONES.some(([s]) => s === pedida) ? pedida : "inicio";
   if (!estado.listo) return;
   if (!paginas.has(id)) {
     const [, , crear] = SECCIONES.find(([s]) => s === id);
@@ -169,16 +174,19 @@ function navegar(enfocar) {
     contenido.append(pagina.nodo);
   }
   for (const [k, p] of paginas) p.nodo.hidden = k !== id;
+  const [, titulo, , cuelgaDe] = SECCIONES.find(([s]) => s === id);
   for (const [k, a] of enlaces) {
-    if (k === id) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+    if (k === (cuelgaDe || id)) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
   }
   if (actual !== id) {
+    paginas.get(actual)?.alSalir?.();
     actual = id;
     contenido.scrollTop = 0;
-    document.title = `${SECCIONES.find(([s]) => s === id)[1]} · Weddell Rustudio`;
+    document.title = `${titulo} · Weddell Rustudio`;
     paginas.get(id).alEntrar?.();
     if (enfocar) paginas.get(id).nodo.querySelector("h1")?.focus();
   }
+  if (id === "ia") paginas.get(id).mostrar(ancla === "biblioteca" ? "biblioteca" : "equipo");
   paginas.get(id).actualizar();
 }
 
@@ -257,7 +265,6 @@ suscribir(() => {
   if (!montado) { montado = true; vaciar(contenido); plegadoElegido = Boolean(estado.ajustes.lateral_plegado); aplicarLateral(); vigilarVersion(); }
   navegar(false);
   pintarActividad();
-  marcarBeta();
   pintarNovedad();
   anunciar();
 });

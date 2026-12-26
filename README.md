@@ -9,7 +9,7 @@ En la página que se abre, descarga el archivo que termina en `_x64-setup.exe` y
 
 Para Mac y Linux todavía no hay instalador de Weddell Rustudio. La versión anterior, Weddell Studio 1.2.0, sigue disponible en [Releases](https://github.com/MateoMG-cmd/weddell-rustudio/releases/tag/v1.2.0), y su código está en la rama [v1](https://github.com/MateoMG-cmd/weddell-rustudio/tree/v1).
 
-![Pantalla de inicio con las IA recomendadas para el equipo](docs/v2/inicio.png)
+![Pantalla de inicio](docs/v2/inicio.png)
 
 <sub>La app en una laptop con Ryzen 5 y 16 GB de RAM, sin tarjeta dedicada.</sub>
 
@@ -17,16 +17,20 @@ Para Mac y Linux todavía no hay instalador de Weddell Rustudio. La versión ant
 
 | Apartado | Para qué sirve |
 |---|---|
-| **Texto a voz** | Lee un texto en voz alta, en español y otros idiomas |
-| **Clonar voz** (beta) | Habla con tu voz, o con la de alguien que te dio permiso |
+| **Texto a voz** | Lee un texto en voz alta: 21 voces con nombre en español y otras en 30 idiomas más |
+| **Proyectos** | Cuentos y guiones largos, párrafo por párrafo, cada uno con su voz |
+| **Voces** | Escucha las voces, guarda tus favoritas y elige |
+| **Crear mi voz** (beta) | Habla con tu voz, o con la de alguien que te dio permiso |
 | **Transcribir** | Pasa audio o video a texto, con subtítulos `.srt` |
 | **Doblar video** | Transcribe, traduce y vuelve a narrar en otro idioma |
 | **Crear imagen** | Dibuja lo que describes |
 | **Crear video** | Crea un clip a partir de un texto o una imagen |
 
+![Galería de voces](docs/v2/voces.png)
+
 ## La IA correcta para tu equipo
 
-Al abrir, la app revisa tu tarjeta de video, su memoria (VRAM), la RAM, el procesador y el disco. Con eso marca cada IA:
+En **IA y equipo**, la app revisa tu tarjeta de video, su memoria (VRAM), la RAM, el procesador y el disco. Con eso marca cada IA:
 
 | Estado | Qué significa |
 |---|---|
@@ -35,13 +39,13 @@ Al abrir, la app revisa tu tarjeta de video, su memoria (VRAM), la RAM, el proce
 | **Lento** | Funciona en el procesador; hay que tener paciencia |
 | **No alcanza** | Le falta memoria o disco, y te dice cuánto |
 
-La recomendación es un punto de partida. En la **Biblioteca de IA** puedes descargar otra, cambiarla en cada apartado o borrar las que no uses. Los estados se calculan con los requisitos de cada modelo: son una estimación, no una medición de tu equipo.
+La recomendación es un punto de partida. En la **Biblioteca** puedes descargar otra o borrar las que no uses. Los estados se calculan con los requisitos de cada modelo: son una estimación, no una medición de tu equipo.
 
-![Biblioteca de IA](docs/v2/biblioteca.png)
+![Biblioteca](docs/v2/biblioteca.png)
 
 ### Añade tus propias IA
 
-En **Biblioteca de IA → Añadir IA**, pega un enlace de Hugging Face o elige un archivo de tu disco. Tiene que ser de una familia compatible con los motores de la app. Por seguridad no se aceptan archivos `.ckpt`, `.pt` ni `.pth`, porque pueden ejecutar código. Añade solo modelos de fuentes en las que confíes.
+En **IA y equipo → Biblioteca → Añadir IA**, pega un enlace de Hugging Face o elige un archivo de tu disco. Tiene que ser de una familia compatible con los motores de la app. Por seguridad no se aceptan archivos `.ckpt`, `.pt` ni `.pth`, porque pueden ejecutar código. Añade solo modelos de fuentes en las que confíes.
 
 ## Qué necesitas
 
@@ -70,6 +74,7 @@ Lo que haces en tu equipo se queda en tu equipo, y la app no envía estadística
 
 - Clona solo tu voz o la de alguien que te dio permiso.
 - No uses la app para engañar, suplantar a otras personas ni hacer contenido ilegal.
+- Las voces incluidas son de personas reales que las cedieron: no las uses para hacerte pasar por nadie.
 - Cada IA tiene su licencia. La biblioteca la muestra y avisa si no permite uso comercial.
 
 ## Compilar desde el código
@@ -96,7 +101,20 @@ El diseño está explicado en [docs/diseno](docs/diseno/2026-12-23-weddell-studi
 
 ## Con qué está hecha
 
-[stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [llama.cpp](https://github.com/ggml-org/llama.cpp), [CrispASR](https://github.com/CrispStrobe/CrispASR), [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [FFmpeg](https://ffmpeg.org) y [Tauri](https://tauri.app). Tipografía [Figtree](https://github.com/erikdkennedy/figtree). Cada proyecto y cada modelo conserva su licencia.
+[stable-diffusion.cpp](https://github.com/leejet/stable-diffusion.cpp), [whisper.cpp](https://github.com/ggml-org/whisper.cpp), [llama.cpp](https://github.com/ggml-org/llama.cpp), [CrispASR](https://github.com/CrispStrobe/CrispASR), [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), [Pocket TTS](https://github.com/kyutai-labs/pocket-tts), [FFmpeg](https://ffmpeg.org) y [Tauri](https://tauri.app). Tipografía [Figtree](https://github.com/erikdkennedy/figtree). Cada proyecto y cada modelo conserva su licencia.
+
+### Créditos de las voces
+
+Las voces en español usan [Pocket TTS](https://github.com/kyutai-labs/pocket-tts), de Kyutai (programa MIT, modelo CC BY 4.0).
+
+| Voces | Origen | Licencia |
+|---|---|---|
+| Lola, Giovanni | Common Voice | CC0 |
+| Estelle | Kyutai | CC0 |
+| Alba | Alba MacKenna | CC BY 4.0 |
+| Anna, Azelma, Charles, Eponine, Eve, Fantine, George, Jane, Mary, Michael, Paul, Vera | VCTK | CC BY 4.0 |
+| Bill, Caro, Peter, Stuart | LibriVox | CC0 |
+| Marius | donación a Kyutai | CC0 |
 
 ## Ayuda y licencia
 

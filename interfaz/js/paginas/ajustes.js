@@ -3,6 +3,16 @@ import { estado, refrescar, buscarVersion } from "../estado.js";
 import { actualizarApp } from "../actualizar.js";
 import { invocar, version } from "../puente.js";
 
+// Voces: origen y licencia.
+const CREDITOS = [
+  "Lola y Giovanni: Common Voice (CC0).",
+  "Estelle: grabación de Kyutai (CC0).",
+  "Alba: Alba MacKenna (CC BY 4.0).",
+  "Anna, Azelma, Charles, Eponine, Eve, Fantine, George, Jane, Mary, Michael, Paul y Vera: VCTK (CC BY 4.0).",
+  "Bill, Caro, Peter y Stuart: LibriVox, por Voice-Zero (CC0).",
+  "Marius: donación a Kyutai (CC0).",
+];
+
 export default function ajustes() {
   const guardar = (cambio, mensaje) => intentar(async () => {
     await invocar("guardar_ajustes", { ajustes: { ...estado.ajustes, ...cambio } });
@@ -70,10 +80,14 @@ export default function ajustes() {
       el("p", { class: "ayuda", text: "Aquí se guardan las IA, las voces y lo que creas:" }),
       datos,
       el("div", { class: "acciones" }, abrirDatos, carpeta)),
+    bloque("Créditos de las voces",
+      el("p", { class: "ayuda", text: "Las voces en español usan Pocket TTS de Kyutai. El modelo tiene licencia CC BY 4.0." }),
+      el("ul", { class: "ayuda creditos" }, CREDITOS.map((t) => el("li", { text: t }))),
+      el("p", { class: "ayuda", text: "No uses estas voces para hacerte pasar por otra persona ni para engañar a nadie." })),
     bloque("Acerca de", acerca, novedad,
       el("div", { class: "acciones" }, descargar, buscar),
       el("label", { class: "casilla interruptor" }, avisar, el("span", { text: "Avisarme cuando haya una versión nueva" })),
-      el("p", { class: "ayuda", text: "Estudio de voz, imagen y video. No envía telemetría; para avisarte solo pregunta a GitHub cuál es la última versión. Cada IA tiene su propia licencia; revísala en la Biblioteca." })));
+      el("p", { class: "ayuda", text: "Estudio de voz, imagen y video. No envía telemetría; para avisarte solo pregunta a GitHub cuál es la última versión. Cada IA tiene su propia licencia; revísala en IA y equipo, en Biblioteca." })));
 
   return {
     nodo,

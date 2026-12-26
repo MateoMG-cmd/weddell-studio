@@ -1,4 +1,5 @@
 import { el, vaciar, texto, boton, campo, selector, ponerOpciones, cabecera, selectorIA, botonPrincipal, compositor, campoArchivo, reproductor, listaViva, confirmar, intentar, aviso, duracionDe, nota, AUDIO, etiquetaBeta, NOTA_BETA } from "../componentes.js";
+import { icono } from "../iconos.js";
 import { estado, refrescar, modeloEnUso, esperarTrabajo, emitir } from "../estado.js";
 import { IDIOMAS } from "../formato.js";
 import { invocar } from "../puente.js";
@@ -95,7 +96,8 @@ export default function clonar() {
   });
 
   const nodo = el("div", { class: "pagina" },
-    cabecera("Clonar voz", "Con unos segundos de audio, guarda una voz para usarla en todo el estudio.", ia),
+    el("a", { class: "boton discreto volver-voces", href: "#voces" }, icono("volver"), el("span", { text: "Volver a Voces" })),
+    cabecera("Crear mi voz", "Con unos segundos de audio, guarda una voz para usarla en todo el estudio.", ia),
     el("p", { class: "ayuda" }, etiquetaBeta(), ` ${NOTA_BETA}.`),
     el("div", { class: "taller al-lado" }, form,
       el("section", { class: "resultado", "aria-label": "Voces guardadas" }, el("h2", { text: "Voces guardadas" }), sinVoces, voces)));

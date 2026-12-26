@@ -5,9 +5,8 @@ use std::path::PathBuf;
 
 use serde::Deserialize;
 
-use super::voz::{carpeta_modelo, sid, Grupo, Pedido};
-use super::{clonar, Entorno};
-use crate::catalogo::Apartado;
+use super::voz::{carpeta_modelo, es_clonada, preparar, resolver, DelModelo, Grupo, Pedido};
+use super::{clonar, pocket, Entorno};
 use crate::medios::mover;
 use crate::motores::Temporal;
 use crate::trabajos::Contexto;
@@ -62,40 +61,49 @@ pub fn frase(idioma: &str) -> Option<&'static str> {
 
 /// La ruta del WAV que presenta esa voz.
 pub async fn muestra(env: &Entorno, p: PeticionMuestra) -> Resultado<PathBuf> {
-    // Lo que no es una voz del modelo es una voz guardada por el usuario.
-    let Some(sid) = sid(Some(&p.voz)) else {
+    // Lo que no es una voz de un modelo es una voz guardada por el usuario.
+    if es_clonada(&p.voz) {
         return clonar::audio_de(&env.rutas, &p.voz);
-    };
-    let modelo = env.modelo(Apartado::Voz, p.modelo_id.as_deref())?;
+    }
     let idioma = p.idioma.filter(|i| !i.is_empty()).unwrap_or_else(|| "es".to_string());
-    let admitido = modelo.idiomas.is_empty() || modelo.idiomas.contains(&idioma);
-    let Some(frase) = frase(&idioma).filter(|_| admitido) else {
+    let voz = resolver(env, &p.voz, &idioma);
+    let lista = preparar(env, voz, &idioma, p.modelo_id.as_deref())?;
+    let Some(frase) = frase(&idioma) else {
         return Err(Error::nuevo("Esa voz no habla ese idioma. Elige otro."));
     };
+    // `voz` ya pasó por `preparar`: no puede salirse de la carpeta.
     let destino = env
         .rutas
         .base()
         .join("muestras")
-        .join(format!("{}-sid-{sid}-{idioma}.wav", modelo.id));
+        .join(format!("{}-{voz}-{idioma}.wav", lista.modelo_id()));
     if destino.is_file() {
         return Ok(destino);
     }
     let temporal = Temporal::nueva(&env.rutas)?;
     let provisional = temporal.ruta().join("muestra.wav");
-    let pedido = Pedido {
-        modelo: carpeta_modelo(&env.rutas, modelo)?,
-        idioma,
-        sid,
-        velocidad: 1.0,
-        pasos: 8,
-        grupos: vec![Grupo {
-            partes: vec![frase.to_string()],
-            salida: provisional.clone(),
-        }],
-    };
-    env.voz
-        .sintetizar(&pedido, &env.rutas, &Contexto::suelto(), &mut |_, _| {})
-        .await?;
+    let ctx = Contexto::suelto();
+    match &lista {
+        DelModelo::Pocket(lista) => {
+            pocket::narrar(env, lista, frase, 1.0, &provisional, &ctx, &mut |_, _| {}).await?;
+        }
+        DelModelo::Supertonic { sid, modelo } => {
+            let pedido = Pedido {
+                modelo: carpeta_modelo(&env.rutas, modelo)?,
+                idioma: idioma.clone(),
+                sid: *sid,
+                velocidad: 1.0,
+                pasos: 8,
+                grupos: vec![Grupo {
+                    partes: vec![frase.to_string()],
+                    salida: provisional.clone(),
+                }],
+            };
+            env.voz
+                .sintetizar(&pedido, &env.rutas, &ctx, &mut |_, _| {})
+                .await?;
+        }
+    }
     // Otra petición pudo terminarla antes, y quizá ya esté sonando.
     if !destino.is_file() {
         mover(&provisional, &destino)?;

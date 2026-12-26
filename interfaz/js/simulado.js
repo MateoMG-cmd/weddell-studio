@@ -1,4 +1,6 @@
 // Núcleo de mentiras para ver la interfaz en un navegador. Mismos comandos que Tauri.
+import { comandosDeProyectos } from "./simulado-proyectos.js";
+
 const GB = 1024 ** 3;
 const MB = 1024 ** 2;
 
@@ -17,6 +19,9 @@ const equipo = { so: "windows", arquitectura: "x86_64", ...(EQUIPOS[clave] || EQ
 const arch = (destino, bytes, rol = "modelo") => ({ url: `https://huggingface.co/ejemplo/${destino}`, destino, bytes: Math.round(bytes), rol });
 const IDIOMAS15 = ["es", "en", "pt", "fr", "de", "it", "ja", "ko", "zh", "ru", "ar", "hi", "tr", "nl", "pl"];
 const IDIOMAS10 = IDIOMAS15.slice(0, 10);
+const IDIOMAS_SUPERTONIC = ["en", "pt", "fr", "de", "it", "ja", "ko", "ru", "ar", "hi", "tr", "nl", "pl"];
+// Lo que pesa cada motor que se baja aparte.
+const MOTORES = { pocket: 7.9 * MB };
 
 function m(id, apartado, nombre, resumen, archivos, o) {
   return {
@@ -28,8 +33,8 @@ function m(id, apartado, nombre, resumen, archivos, o) {
 
 const flux = [arch("flux/t5xxl_q8.gguf", 4.8 * GB, "t5"), arch("flux/clip_l.safetensors", 235 * MB, "clip_l"), arch("flux/ae.safetensors", 320 * MB, "vae")];
 const MODELOS = [
-  m("piper-es", "voz", "Piper", "Voces ligeras y muy rápidas. Buena para textos largos.", [arch("piper/es_MX.onnx", 63 * MB)], { motor: "piper", lic: "MIT", cal: 2, vel: 5, vmin: 0, vid: 0, ram: 4, cpu: "bien", idiomas: ["es", "en", "pt", "fr", "de", "it"] }),
-  m("kokoro", "voz", "Kokoro 82M", "Voz natural que corre bien en cualquier equipo.", [arch("kokoro/kokoro.onnx", 310 * MB), arch("kokoro/voces.bin", 27 * MB, "lora")], { motor: "kokoro", lic: "Apache-2.0", cal: 4, vel: 4, vmin: 0, vid: 0, ram: 4, cpu: "bien", idiomas: ["es", "en", "pt", "fr", "it", "ja", "zh", "hi"] }),
+  m("pocket-es", "voz", "Voces en español", "21 voces naturales que hablan sin tarjeta gráfica.", [arch("pocket/es.safetensors", 349.6 * MB)], { motor: "pocket", lic: "CC BY 4.0", cal: 5, vel: 4, vmin: 0, vid: 0, ram: 4, cpu: "bien", idiomas: ["es"] }),
+  m("supertonic-3", "voz", "Supertonic 3", "Voces rápidas para otros idiomas.", [arch("supertonic/modelo.onnx", 380 * MB)], { motor: "supertonic", lic: "OpenRAIL-M", cal: 3, vel: 5, vmin: 0, vid: 0, ram: 4, cpu: "bien", idiomas: ["es", ...IDIOMAS_SUPERTONIC] }),
   m("qwen3-tts", "clonar", "Qwen3 TTS 0.6B", "Copia una voz con pocos segundos de audio. Suena muy natural.", [arch("qwen3-tts/modelo.gguf", 1.4 * GB)], { motor: "qwen-tts", lic: "Apache-2.0", cal: 4, vel: 3, vmin: 3, vid: 6, ram: 8, cpu: "lento", idiomas: IDIOMAS10, beta: true }),
   m("chatterbox", "clonar", "Chatterbox Multilingüe", "Clonación con 15 idiomas.", [arch("chatterbox/modelo.gguf", 2.1 * GB)], { motor: "chatterbox", lic: "MIT", cal: 3, vel: 2, vmin: 4, vid: 8, ram: 8, cpu: "lento", idiomas: IDIOMAS15 }),
   m("whisper-small", "transcribir", "Whisper Small", "Rápida y ligera. Suficiente para audio claro.", [arch("whisper/ggml-small.bin", 465 * MB)], { motor: "whisper", lic: "MIT", cal: 3, vel: 4, vmin: 1, vid: 2, ram: 4, cpu: "bien", idiomas: IDIOMAS15 }),
@@ -43,7 +48,9 @@ const MODELOS = [
   m("wan-14b", "video", "Wan 2.2 14B", "Movimiento más fiel. Para tarjetas grandes.", [arch("wan/wan22-14b-q5.gguf", 10.5 * GB, "difusion"), arch("wan/umt5.gguf", 3.5 * GB, "t5"), arch("wan/vae.safetensors", 1.4 * GB, "vae")], { motor: "sd", lic: "Apache-2.0", cal: 5, vel: 1, vmin: 16, vid: 23, ram: 32, cpu: "no", op: { imagen_inicial: "requerida" } }),
 ];
 
-const instalados = new Set(clave === "basico" ? ["piper-es"] : ["kokoro", "whisper-small"]);
+// Casos: ?pocket=no (voces en español sin descargar), ?supertonic=no, ?clon=no (sin voces propias).
+const pide = (n) => new URLSearchParams(location.search).get(n) !== "no";
+const instalados = new Set([pide("pocket") && "pocket-es", pide("supertonic") && "supertonic-3", clave !== "basico" && "whisper-small"].filter(Boolean));
 const parciales = new Map();
 const elegidos = {};
 
@@ -76,7 +83,7 @@ function recomendar(apartado) {
 const biblioteca = () => MODELOS.map((x) => ({
   ...x,
   evaluacion: evaluar(x),
-  bytes_total: bytesDe(x),
+  bytes_total: bytesDe(x) + (instalados.has(x.id) ? 0 : Math.round(MOTORES[x.motor] || 0)),
   bytes_descargados: instalados.has(x.id) ? bytesDe(x) : parciales.get(x.id) || 0,
   instalado: instalados.has(x.id),
   descargando: trabajos.some((t) => t.tipo === "descarga" && t.modelo_id === x.id && vivo(t)),
@@ -130,14 +137,22 @@ crearArchivo("imagenes", "faro-al-atardecer.svg", 1.3 * MB, paisaje(0), ayer - 9
 crearArchivo("imagenes", "valle-en-la-manana.svg", 1.1 * MB, paisaje(1), ayer - 600);
 crearArchivo("transcripciones", "entrevista.srt", 4200, undefined, ayer);
 
-// Voces de la IA con su tono; las clonadas no lo llevan.
-const delModelo = (modelo_id, cuantas) => Array.from({ length: cuantas }, (_, i) =>
-  ({ id: `${modelo_id}-${i + 1}`, nombre: `Voz ${i + 1}`, idioma: "es", origen: "modelo", modelo_id, tono: i % 2 ? "masculina" : "femenina" }));
+// Voces como las da el motor: las de Pocket, las de Supertonic (idiomas sin Pocket) y las clonadas.
+const pocket = (voz, tono, nombre = voz[0].toUpperCase() + voz.slice(1)) =>
+  ({ id: `pocket-${voz}`, nombre, idioma: "es", origen: "modelo", ...(tono && { tono }), modelo_id: "pocket-es", modelos: { es: "pocket-es" } });
+const F = "femenina";
+const M = "masculina";
 const voces = [
-  ...delModelo("kokoro", 10),
-  ...delModelo("piper-es", 3),
-  { id: "clon-1", nombre: "Mi voz", idioma: "es", origen: "clonada" },
-  { id: "clon-2", nombre: "Abuela Rosa", idioma: "es", origen: "clonada" },
+  pocket("lola", F), pocket("alba"), pocket("anna", F), pocket("azelma", F), pocket("bill_boerst", M, "Bill"), pocket("caro_davy", F, "Caro"),
+  pocket("charles", M), pocket("eponine", F), pocket("estelle", F), pocket("eve", F), pocket("fantine", F), pocket("george", M),
+  pocket("giovanni", M), pocket("jane", F), pocket("marius"), pocket("mary", F), pocket("michael", M), pocket("paul", M),
+  pocket("peter_yearsley", M, "Peter"), pocket("stuart_bell", M, "Stuart"), pocket("vera", F),
+  ...Array.from({ length: 10 }, (_, i) => ({ id: `sid-${i}`, nombre: `Voz ${i + 1}`, idioma: "es", origen: "modelo", tono: i % 2 ? M : F,
+    modelo_id: "supertonic-3", modelos: Object.fromEntries(IDIOMAS_SUPERTONIC.map((c) => [c, "supertonic-3"])) })),
+  ...(pide("clon") ? [
+    { id: "clon-1", nombre: "Mi voz", idioma: "es", origen: "clonada", modelos: {} },
+    { id: "clon-2", nombre: "Abuela Rosa", idioma: "es", origen: "clonada", modelos: {} },
+  ] : []),
 ];
 const hercios = (voz) => {
   const i = voces.findIndex((v) => v.id === voz);
@@ -168,10 +183,12 @@ crearArchivo("voz", "saludo-del-canal.wav", 96000, wav(6, 2), ayer - 90000);
   "En este video aprenderás a sembrar albahaca en casa.",
   "Atención: la biblioteca cierra en quince minutos.",
 ].forEach((frase, i) => {
-  const voz = i === 7 ? "clon-1" : `kokoro-${(i % 10) + 1}`;
-  const nombre = `${i === 7 ? "voz-clonada-ia" : "voz"}-ejemplo-${i + 1}.wav`;
+  // El audio 11 es de antes: «Voz 4» (sid-3) en español.
+  const voz = i === 7 && pide("clon") ? "clon-1" : i === 10 ? "sid-3" : ["pocket-lola", "pocket-george", "pocket-eve", "pocket-paul"][i % 4];
+  const clon = voz === "clon-1";
+  const nombre = `${clon ? "voz-clonada-ia" : "voz"}-ejemplo-${i + 1}.wav`;
   const ruta = crearArchivo("voz", nombre, 140000 + i * 9000, wav(3 + (i % 4), i, hercios(voz)), ayer - (10 - i) * 7200);
-  anotar(ruta, { texto: frase, idioma: "es", voz, velocidad: i === 2 ? 0.9 : 1, modelo_id: i === 7 ? "qwen3-tts" : "kokoro" });
+  anotar(ruta, { texto: frase, idioma: "es", voz, velocidad: i === 2 ? 0.9 : 1, modelo_id: clon ? "qwen3-tts" : voz === "sid-3" ? "supertonic-3" : "pocket-es" });
 });
 
 const rutaMp3 = (ruta) => ruta.replace(/\.wav$/i, ".mp3");
@@ -181,13 +198,13 @@ const historialVoz = () => archivos.filter((a) => a.tipo === "voz" && /\.wav$/i.
     ruta, nombre, fecha, bytes, mp3: archivos.some((x) => x.ruta === rutaMp3(ruta)) ? rutaMp3(ruta) : null,
     ...(detalles.get(ruta) || { texto: null, idioma: null, voz: null, voz_nombre: null, velocidad: null, modelo_id: null }),
   }));
-let ajustesActuales = { donde_visual: "auto", token_hf: "", tema: "sistema", bienvenida_vista: false, lateral_plegado: false, sin_avisos_version: false };
+let ajustesActuales = { donde_visual: "auto", token_hf: "", tema: "sistema", bienvenida_vista: false, lateral_plegado: false, sin_avisos_version: false, voces_favoritas: ["pocket-ya-no-existe"] };
 
 // ---------- trabajos ----------
 const trabajos = [];
 const oyentes = [];
 const vivo = (t) => t.estado === "en_marcha" || t.estado === "en_cola";
-const avisar = (t) => { const { _hacer, _paso, ...publico } = t; oyentes.forEach((f) => f(structuredClone(publico))); };
+const avisar = (t) => { const { _hacer, _paso, _avance, ...publico } = t; oyentes.forEach((f) => f(structuredClone(publico))); };
 
 function encolar(tipo, titulo, segundos, hacer, modelo_id) {
   const t = { id: `t${++serie}`, tipo, titulo, estado: "en_cola", progreso: 0, mensaje: "En la fila", resultado: null, error: null, modelo_id, _hacer: hacer, _paso: 0.2 / segundos };
@@ -206,6 +223,7 @@ setInterval(() => {
     t.mensaje = t.tipo === "descarga" ? "Descargando" : t.progreso < 0.25 ? "Cargando la IA" : "Creando";
     const bajando = t.tipo === "descarga" && MODELOS.find((x) => x.id === t.modelo_id);
     if (bajando) parciales.set(t.modelo_id, Math.round(bytesDe(bajando) * t.progreso));
+    t._avance?.(t);
     if (t.progreso >= 1) {
       t.estado = "listo";
       t.resultado = t._hacer();
@@ -262,6 +280,8 @@ const COMANDOS = {
   quitar_propio({ id }) { MODELOS.splice(MODELOS.findIndex((x) => x.id === id), 1); instalados.delete(id); },
   hablar({ peticion: p }) {
     if (!p.texto.trim()) throw "Escribe un texto antes de generar la voz.";
+    const usa = voces.find((v) => v.id === p.voz);
+    if (usa?.id.startsWith("pocket-") && !instalados.has("pocket-es")) throw "Falta descargar las voces en español.";
     const seg = Math.min(30, Math.max(2, p.texto.length / 14 / p.velocidad));
     const prefijo = voces.find((v) => v.id === p.voz)?.origen === "clonada" ? "voz-clonada-ia" : "voz";
     const pedido = structuredClone(p);
@@ -277,7 +297,7 @@ const COMANDOS = {
   async muestra_voz({ peticion: p }) {
     const v = voces.find((x) => x.id === p.voz);
     if (!v) throw "Esa voz ya no existe.";
-    if (v.origen !== "clonada" && !instalados.has(p.modelo_id)) throw "Primero descarga la IA de voz.";
+    if (!instalados.has(p.modelo_id)) throw "Primero descarga la IA de voz.";
     const clave = `${p.voz}|${p.idioma}`;
     if (!muestras.has(clave)) {
       await new Promise((ok) => setTimeout(ok, 1000));
@@ -325,7 +345,7 @@ const COMANDOS = {
   crear_video({ peticion: p }) {
     return encolar("video", `Video: ${corto(p.texto)}`, 12, () => ({ archivos: [crearArchivo("videos", `video-${serie}.mp4`, 9 * MB, null)] }), p.modelo_id);
   },
-  trabajos: () => trabajos.map(({ _hacer, _paso, ...t }) => t),
+  trabajos: () => trabajos.map(({ _hacer, _paso, _avance, ...t }) => t),
   carpeta_datos: () => CARPETA.replace("\\salidas", ""),
   abrir_carpeta_datos() { throw "Con datos de ejemplo no hay carpeta que abrir."; },
   cancelar({ id }) {
@@ -358,6 +378,11 @@ const COMANDOS = {
   guardar_ajustes({ ajustes }) { ajustesActuales = { ...ajustes }; },
 };
 
+Object.assign(COMANDOS, comandosDeProyectos({
+  trabajos, voces, urls, CARPETA, wav, hercios, crearArchivo, encolar, vivo,
+  conversorListo: () => conversorMp3,
+}));
+
 export async function invocar(comando, args = {}) {
   await new Promise((ok) => setTimeout(ok, 40));
   if (!COMANDOS[comando]) throw `Comando desconocido: ${comando}`;
@@ -366,7 +391,7 @@ export async function invocar(comando, args = {}) {
 }
 export const alTrabajo = (cb) => { oyentes.push(cb); };
 
-const EJEMPLOS = { wav: "mi-voz.wav", mp3: "mi-voz.wav", mp4: "mi-video.mp4", png: "foto.svg", gguf: "mi-modelo-sdxl.gguf" };
+const EJEMPLOS = { wav: "mi-voz.wav", mp3: "mi-voz.wav", mp4: "mi-video.mp4", png: "foto.svg", gguf: "mi-modelo-sdxl.gguf", txt: "el-regreso-del-faro.txt" };
 export async function elegirArchivo(filtros) {
   const ext = filtros?.[0]?.extensions || [];
   const nombre = EJEMPLOS[ext.find((e) => EJEMPLOS[e])] || "archivo.wav";

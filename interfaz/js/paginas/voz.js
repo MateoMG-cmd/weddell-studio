@@ -1,14 +1,13 @@
 import { el, texto, boton, ponerBoton, campo, selector, ponerOpciones, cabecera, selectorIA, botonPrincipal, compositor, panelResultado, listaViva, confirmar, intentar, aviso, vacio, reproductor, nota } from "../componentes.js";
 import { icono } from "../iconos.js";
-import { estado, refrescar, modeloEnUso, modeloPorId, estaVivo, emitir } from "../estado.js";
-import { IDIOMAS, nombreDe, nombreIdioma, MOSTRAR_EN_CARPETA } from "../formato.js";
-import { invocar } from "../puente.js";
-import { elegirVoz, tonoDe } from "../voz/elegir.js";
+import { estado, refrescar, estaVivo, emitir } from "../estado.js";
+import { nombreDe, nombreIdioma, textoVelocidad, MOSTRAR_EN_CARPETA } from "../formato.js";
+import { vozPorId, vocesPara, idiomasDisponibles, modeloDeVoz, vozQueHabla, queFaltaDe, esClonada as vozClonada } from "../voz/catalogo.js";
+import { peticionDeVoz, hablar, botonDeVoz, tomarLoTraido } from "../voz/generar.js";
 import { historial } from "../voz/historial.js";
 import { botonMp3, mostrarEnCarpeta, borrarAudio } from "../voz/acciones.js";
 
 const LIMITE = 20000;
-const textoVelocidad = (v) => (v === 1 ? "Normal" : `${v.toFixed(2)} veces`);
 
 export default function voz() {
   // Las tomas de una misma petición: { peticion, vozNombre, trabajo, tomas, cuantas }
@@ -17,12 +16,18 @@ export default function voz() {
   let ultimoTexto = ""; // el último que se generó o se trajo del historial
   let pidiendo = false;
 
-  const ia = selectorIA("voz");
+  const ia = selectorIA("clonar"); // solo se ve con una voz clonada
   const cuadro = el("textarea", { class: "entrada alto", maxlength: LIMITE, placeholder: "Escribe o pega aquí lo que quieres escuchar.", oninput: contar });
   const cuenta = el("span", { class: "ayuda contador" });
   function contar() { texto(cuenta, `${cuadro.value.length.toLocaleString("es-MX")} de ${LIMITE.toLocaleString("es-MX")}`); }
   contar();
-  const idioma = selector([["es", "Español"]], "es", () => actualizar());
+  const idioma = selector([["es", "Español"]], "es", () => {
+    const r = vozQueHabla(vozId, idioma.value);
+    vozId = r.voz;
+    texto(cambio, r.frase);
+    actualizar();
+  });
+  const cambio = el("p", { class: "ayuda", role: "status" });
   const velocidad = el("input", { type: "range", min: "0.7", max: "1.3", step: "0.05", value: "1" });
   const velTexto = el("span", { class: "ayuda contador" });
   function pintarVelocidad() {
@@ -34,40 +39,25 @@ export default function voz() {
   const avisoClon = nota("");
 
   // ---------- voz ----------
-  const vocesEnUso = () => {
-    const m = modeloEnUso("voz");
-    const lista = estado.voces.filter((v) => v.origen === "clonada" || !v.modelo_id || v.modelo_id === m?.id);
-    return [...lista.filter((v) => v.origen !== "clonada"), ...lista.filter((v) => v.origen === "clonada")];
-  };
-  const vozElegida = () => estado.voces.find((v) => v.id === vozId);
-  const esClonada = () => vozElegida()?.origen === "clonada";
-  const vozNombre = el("b");
-  const vozTono = el("small");
-  const vozBoton = el("button", {
-    type: "button", class: "boton boton-voz", "aria-haspopup": "dialog",
-    onclick: () => elegirVoz({
-      voces: vocesEnUso(),
-      elegida: vozId,
-      muestraDe: (v) => ({ voz: v.id, idioma: idioma.value, modelo_id: modeloEnUso(v.origen === "clonada" ? "clonar" : "voz")?.id }),
-      puedeOir: (v) => v.origen === "clonada" || Boolean(modeloEnUso("voz")?.instalado),
-      alElegir: (id) => { vozId = id; actualizar(); },
-    }),
-  }, icono("voz"), el("span", { class: "boton-voz-texto" }, vozNombre, vozTono), icono("desplegar"));
+  const vozElegida = () => vozPorId(vozId);
+  const esClonada = () => vozClonada(vozElegida());
+  const vozBoton = botonDeVoz({
+    elegida: () => vozId,
+    idioma: () => idioma.value,
+    alElegir: (id) => { vozId = id; texto(cambio, ""); actualizar(); },
+  });
   const campoVoz = el("div", { class: "campo ancho" }, el("span", { class: "etiqueta", text: "Voz" }), vozBoton);
 
   // ---------- generar ----------
-  const generar = (peticion) => invocar("hablar", { peticion });
   const principal = botonPrincipal({
     etiqueta: "Generar voz",
-    apartados: () => [esClonada() ? "clonar" : "voz"],
+    modelos: () => [modeloDeVoz(vozElegida(), idioma.value)],
+    queFalta: queFaltaDe,
     listo: () => !pidiendo,
     alCrear: async () => {
-      const peticion = {
-        texto: cuadro.value, idioma: idioma.value, voz: vozId, velocidad: Number(velocidad.value),
-        modelo_id: modeloEnUso(esClonada() ? "clonar" : "voz")?.id,
-      };
+      const peticion = peticionDeVoz({ texto: cuadro.value, idioma: idioma.value, voz: vozId, velocidad: Number(velocidad.value) });
       const nombre = vozElegida()?.nombre || "Voz por defecto";
-      const trabajo = await generar(peticion);
+      const trabajo = await hablar(peticion);
       grupo?.tomas.forEach((t) => t.audio?.pause());
       grupo = { peticion, vozNombre: nombre, trabajo, tomas: [], cuantas: 0 };
       ultimoTexto = peticion.texto;
@@ -81,7 +71,7 @@ export default function voz() {
       const g = grupo;
       pidiendo = true;
       actualizar();
-      await intentar(async () => { g.trabajo = await generar(g.peticion); });
+      await intentar(async () => { g.trabajo = await hablar(g.peticion); });
       pidiendo = false;
       emitir();
     },
@@ -155,22 +145,29 @@ export default function voz() {
 
   // ---------- historial ----------
   async function usarDeNuevo(a) {
-    const actual = cuadro.value;
-    if (actual.trim() && actual !== a.texto && actual !== ultimoTexto) {
-      const si = await confirmar({ titulo: "¿Reemplazar el texto?", mensaje: "Lo que escribiste y no has generado se perderá.", accion: "Reemplazar" });
-      if (!si) return;
+    if (a.texto) {
+      const actual = cuadro.value;
+      if (actual.trim() && actual !== a.texto && actual !== ultimoTexto) {
+        const si = await confirmar({ titulo: "¿Reemplazar el texto?", mensaje: "Lo que escribiste y no has generado se perderá.", accion: "Reemplazar" });
+        if (!si) return;
+      }
+      cuadro.value = a.texto;
+      ultimoTexto = a.texto;
+      contar();
     }
-    cuadro.value = a.texto;
-    ultimoTexto = a.texto;
-    contar();
-    const voces = vocesEnUso();
-    const misma = voces.find((v) => v.id === a.voz);
-    vozId = misma?.id || voces[0]?.id || "";
-    if (a.voz && !misma) aviso(`La voz de ese audio ya no está disponible. Se usará ${voces[0]?.nombre || "la voz por defecto"}.`);
-    velocidad.value = String(a.velocidad ?? 1);
-    pintarVelocidad();
-    actualizar(); // deja los idiomas de la voz elegida
-    if (a.idioma && [...idioma.options].some((o) => o.value === a.idioma)) idioma.value = a.idioma;
+    // Las voces de antes (p. ej. «Voz 4» en español) se respetan aunque ya no se ofrezcan.
+    const lengua = a.idioma || idioma.value;
+    const primera = vocesPara(lengua)[0];
+    const misma = vozPorId(a.voz);
+    vozId = misma?.id || (a.voz ? primera?.id : vozId) || "";
+    if (a.voz && !misma) aviso(`La voz de ese audio ya no está disponible. Se usará ${primera?.nombre || "la voz por defecto"}.`);
+    ponerOpciones(idioma, idiomasDisponibles(lengua), lengua);
+    texto(cambio, "");
+    if (a.texto) {
+      velocidad.value = String(a.velocidad ?? 1);
+      pintarVelocidad();
+    }
+    actualizar();
     cuadro.focus();
     cuadro.scrollIntoView({ block: "center" });
   }
@@ -179,7 +176,7 @@ export default function voz() {
   const form = compositor(principal, () => (cuadro.value.trim() ? null : "Escribe un texto antes de generar la voz."), {
     lienzo: [campo("Texto", cuadro, null, cuenta)],
     franja: [campo("Idioma", idioma), campoVoz, campo("Velocidad", velocidad, null, velTexto)],
-    extra: [avisoClon],
+    extra: [cambio, avisoClon],
   });
 
   const nodo = el("div", { class: "pagina" },
@@ -188,19 +185,12 @@ export default function voz() {
     audios);
 
   function actualizar() {
+    ponerOpciones(idioma, idiomasDisponibles(idioma.value));
+    if (!vozElegida()) vozId = vocesPara(idioma.value)[0]?.id || "";
+    vozBoton.pintar();
     ia.actualizar();
-    const voces = vocesEnUso();
-    if (!voces.some((v) => v.id === vozId)) vozId = voces[0]?.id || "";
-    const v = vozElegida();
-    texto(vozNombre, v?.nombre || "Voz por defecto");
-    texto(vozTono, tonoDe(v));
-    vozBoton.setAttribute("aria-label", `Voz: ${[v?.nombre || "Voz por defecto", tonoDe(v).toLowerCase()].filter(Boolean).join(", ")}. Cambiar voz`);
-    vozBoton.disabled = !voces.length;
-    const usado = modeloEnUso(esClonada() ? "clonar" : "voz");
-    const codigos = usado?.idiomas?.length ? usado.idiomas : Object.keys(IDIOMAS);
-    ponerOpciones(idioma, codigos.map((c) => [c, nombreIdioma(c)]));
-    avisoClon.hidden = !esClonada();
-    texto(avisoClon.lastChild, `Las voces clonadas usan ${modeloPorId(usado?.id)?.nombre || "la IA de Clonar voz"}.`);
+    ia.hidden = avisoClon.hidden = !esClonada();
+    if (esClonada()) texto(avisoClon.lastChild, `Las voces clonadas usan ${modeloDeVoz(vozElegida(), idioma.value)?.nombre || "la IA para tu voz"}.`);
     principal.actualizar();
     pintarResultado();
     audios.actualizar();
@@ -208,7 +198,10 @@ export default function voz() {
 
   // Lo que se borró desde Mis archivos deja de verse también aquí.
   async function alEntrar() {
-    try { await refrescar("historial"); } catch { aviso("No se pudo leer tu historial de audios.", "error"); return; }
+    const traido = tomarLoTraido();
+    const leido = await refrescar("historial").then(() => true, () => false);
+    if (traido) await usarDeNuevo(traido);
+    if (!leido) { aviso("No se pudo leer tu historial de audios.", "error"); return; }
     for (const t of grupo?.tomas || []) if (t.enHistorial && !estado.historial.some((a) => a.ruta === t.ruta)) quitarToma(t.ruta);
   }
 

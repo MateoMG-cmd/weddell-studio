@@ -4,6 +4,8 @@ pub mod clonar;
 pub mod doblar;
 pub mod imagen;
 pub mod muestra;
+pub mod pocket;
+pub mod proyecto;
 pub mod traducir;
 pub mod transcribir;
 pub mod video;
@@ -44,9 +46,20 @@ impl Entorno {
     /// El modelo que toca usar: el pedido, el elegido, el recomendado o
     /// cualquiera que esté instalado.
     pub fn modelo(&self, apartado: Apartado, pedido: Option<&str>) -> Resultado<&Modelo> {
+        self.modelo_que(apartado, pedido, |_| true)
+    }
+
+    /// Como [`Entorno::modelo`], entre los que cumplan `sirve`.
+    pub(crate) fn modelo_que(
+        &self,
+        apartado: Apartado,
+        pedido: Option<&str>,
+        sirve: impl Fn(&Modelo) -> bool,
+    ) -> Resultado<&Modelo> {
         let listo = |m: &Modelo| {
             m.apartado == apartado
                 && !m.oculto
+                && sirve(m)
                 && listo_para_usar(&self.rutas, &self.catalogo, m, &self.equipo)
         };
         let por_id = |id: &str| self.catalogo.modelo(id).filter(|m| listo(m));

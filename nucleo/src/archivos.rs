@@ -12,7 +12,7 @@ use crate::{Error, Resultado};
 pub struct ArchivoUsuario {
     pub ruta: PathBuf,
     pub nombre: String,
-    /// La subcarpeta: voz, transcripciones, doblajes, imagenes o videos.
+    /// La subcarpeta: voz, transcripciones, doblajes, imagenes, videos o proyectos.
     pub tipo: String,
     pub bytes: u64,
     /// Segundos desde 1970.

@@ -163,3 +163,148 @@ async fn imagen_en_la_nube_real() {
         Err(e) => panic!("{e}"),
     }
 }
+
+/// Las voces de Pocket con el programa y el modelo de verdad, desde una carpeta
+/// de datos temporal (con espacios y tildes) que se llena con lo ya bajado:
+/// `WEDDELL_POCKET` (con `bin/<paquete>/` y `es/`) y, para mezclar, la carpeta
+/// descomprimida de Supertonic en `WEDDELL_SUPERTONIC`.
+#[tokio::test]
+#[ignore = "necesita Pocket TTS y Supertonic ya bajados, y ffmpeg"]
+async fn voces_pocket_reales() {
+    use std::path::{Path, PathBuf};
+    use weddell_nucleo::catalogo::Aceleracion;
+    use weddell_nucleo::descargas::carpeta_de_paquete;
+    use weddell_nucleo::proyectos;
+    use weddell_nucleo::tareas::proyecto;
+
+    let origen = PathBuf::from(std::env::var_os("WEDDELL_POCKET").expect("falta WEDDELL_POCKET"));
+    let supertonic =
+        PathBuf::from(std::env::var_os("WEDDELL_SUPERTONIC").expect("falta WEDDELL_SUPERTONIC"));
+    let base = std::env::temp_dir().join(format!("weddell José Ñ real {}", std::process::id()));
+    let rutas = Rutas::nuevas(base.clone());
+    rutas.crear().unwrap();
+    let poner = |desde: &Path, hacia: &Path| {
+        std::fs::create_dir_all(hacia.parent().unwrap()).unwrap();
+        if std::fs::hard_link(desde, hacia).is_err() {
+            std::fs::copy(desde, hacia).unwrap();
+        }
+    };
+    let catalogo = Catalogo::incluido().unwrap();
+    let motor = rutas.motor("pocket", Aceleracion::Cpu);
+    for paquete in std::fs::read_dir(origen.join("bin")).unwrap().flatten() {
+        for f in std::fs::read_dir(paquete.path()).unwrap().flatten() {
+            poner(&f.path(), &motor.join(paquete.file_name()).join(f.file_name()));
+        }
+    }
+    std::fs::write(motor.join(".listo"), &catalogo.motor("pocket").unwrap().version).unwrap();
+    for a in &catalogo.modelo("pocket-es").unwrap().archivos {
+        let nombre = a.destino.rsplit('/').next().unwrap();
+        poner(&origen.join("es").join(nombre), &rutas.archivo_modelo(a));
+    }
+    let paquete = rutas.archivo_modelo(&catalogo.modelo("supertonic-3").unwrap().archivos[0]);
+    let carpeta = carpeta_de_paquete(&paquete);
+    let dentro = carpeta.join(supertonic.file_name().unwrap());
+    for f in std::fs::read_dir(&supertonic).unwrap().flatten() {
+        if f.path().is_file() {
+            poner(&f.path(), &dentro.join(f.file_name()));
+        }
+    }
+    std::fs::write(carpeta.join(".listo"), "").unwrap();
+
+    let programa = env!("CARGO_BIN_EXE_motor-falso").into();
+    let env = Entorno {
+        equipo: equipo::detectar(rutas.base()),
+        rutas,
+        catalogo,
+        elegidos: Default::default(),
+        voz: voz::MotorVoz::nuevo(programa, vec![voz::MARCA.into()]),
+        nube: weddell_nucleo::nube::Nube::nueva(""),
+    };
+    let texto = "Había una vez un faro junto al mar. Cada noche, su luz guiaba a los barcos.";
+    for velocidad in [1.0, 1.5] {
+        let p = voz::Peticion {
+            texto: texto.into(),
+            idioma: Some("es".into()),
+            voz: Some("pocket-lola".into()),
+            velocidad: Some(velocidad),
+            modelo_id: None,
+        };
+        let inicio = std::time::Instant::now();
+        let r = voz::hablar(env.clone(), p, Contexto::suelto()).await.unwrap();
+        let proceso = inicio.elapsed().as_secs_f32();
+        let (muestras, f) = leer_wav(&r.archivos[0]).unwrap();
+        let potencia = (muestras.iter().map(|x| x * x).sum::<f32>() / muestras.len() as f32).sqrt();
+        println!(
+            "pocket-lola x{velocidad}: {:.2} s de audio en {proceso:.2} s, {f} Hz, rms {potencia:.3}, tono {:.0} Hz",
+            muestras.len() as f32 / f as f32,
+            tono_medio(&muestras, f)
+        );
+        assert!(f == 24_000 && potencia > 0.01);
+    }
+    // Un texto que empieza por guion y otro largo, en varios trozos.
+    for texto in ["-¿Vienes? -dijo ella.".to_string(), texto.repeat(10)] {
+        let p = voz::Peticion {
+            texto: texto.clone(),
+            idioma: Some("es".into()),
+            voz: Some("pocket-bill_boerst".into()),
+            velocidad: None,
+            modelo_id: None,
+        };
+        let inicio = std::time::Instant::now();
+        let r = voz::hablar(env.clone(), p, Contexto::suelto()).await.unwrap();
+        let proceso = inicio.elapsed().as_secs_f32();
+        let (muestras, f) = leer_wav(&r.archivos[0]).unwrap();
+        println!(
+            "pocket-bill_boerst, {} letras: {:.2} s de audio en {proceso:.2} s",
+            texto.chars().count(),
+            muestras.len() as f32 / f as f32
+        );
+    }
+
+    let nuevo = proyectos::Nuevo {
+        nombre: "Prueba mixta".into(),
+        idioma: "es".into(),
+        voz: "pocket-lola".into(),
+        velocidad: None,
+        texto: "El primer párrafo lo dice Lola.\n\nEl segundo, una voz de antes.".into(),
+    };
+    let p = proyectos::crear(&env.rutas, nuevo).unwrap();
+    let cambios = proyectos::Cambios {
+        id: p.id.clone(),
+        nombre: p.nombre.clone(),
+        idioma: p.idioma.clone(),
+        pausa: p.pausa,
+        parrafos: p
+            .parrafos
+            .iter()
+            .zip(["pocket-lola", "sid-6"])
+            .map(|(x, voz)| proyectos::CambioParrafo {
+                id: x.id.clone(),
+                texto: x.texto.clone(),
+                voz: voz.into(),
+                velocidad: 1.2,
+            })
+            .collect(),
+    };
+    proyectos::guardar(&env.rutas, cambios).unwrap();
+    let inicio = std::time::Instant::now();
+    let ocupado = proyectos::ocupar(&env.rutas, &p.id).unwrap();
+    proyecto::generar(env.clone(), ocupado, None, Contexto::suelto())
+        .await
+        .unwrap();
+    let ocupado = proyectos::ocupar(&env.rutas, &p.id).unwrap();
+    let r = proyecto::exportar(env.clone(), ocupado, "wav".into(), Contexto::suelto())
+        .await
+        .unwrap();
+    let (muestras, f) = leer_wav(&r.archivos[0]).unwrap();
+    println!(
+        "proyecto mixto: {:.2} s de audio a {f} Hz en {:.2} s",
+        muestras.len() as f32 / f as f32,
+        inicio.elapsed().as_secs_f32()
+    );
+    env.voz.cerrar();
+    match std::env::var_os("WEDDELL_CONSERVAR") {
+        Some(_) => println!("quedó en {}", base.display()),
+        None => std::fs::remove_dir_all(base).unwrap(),
+    }
+}

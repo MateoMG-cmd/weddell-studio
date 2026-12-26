@@ -121,15 +121,19 @@ input, textarea { caret-color: var(--acento); }
 .nav-enlace[aria-current="page"] .icono { color: var(--acento); }
 :root[data-tema="claro"] .nav-enlace:hover, :root[data-tema="claro"] .plegar:hover { background: var(--superficie); }
 :root[data-tema="claro"] .nav-enlace[aria-current="page"] { background: var(--panel); }
-.nav-separa { height: 1px; background: var(--borde); margin: 10px 12px; flex: none; }
-.lateral-pie { margin-top: auto; padding: 12px 12px 0; font-size: .8rem; color: var(--texto-2); white-space: nowrap; }
+.nav-bloque { display: flex; flex-direction: column; gap: 3px; flex: none; }
+.nav-pie { margin-top: auto; padding-top: 10px; }
+.nav-grupo { padding: 8px 12px 2px; font-size: .8rem; font-weight: 600; color: var(--texto-2); white-space: nowrap; }
+.plegado .nav-grupo { height: 1px; flex: none; margin: 6px 12px; padding: 0; overflow: hidden; font-size: 0; background: var(--borde); }
+.plegado .nav-pie { border-top: 0; }
+.nav-pie::before { content: ""; height: 1px; margin: 0 12px 6px; background: var(--borde); }
+.lateral-pie { padding: 12px 12px 0; font-size: .8rem; color: var(--texto-2); white-space: nowrap; }
 
-button.novedad { margin-top: auto; border: 0; background: var(--seleccion); color: var(--texto); text-align: left; cursor: pointer; }
+button.novedad { border: 0; background: var(--seleccion); color: var(--texto); text-align: left; cursor: pointer; }
 button.novedad:hover { background: var(--superficie); }
 .novedad .icono { color: var(--acento); }
 .novedad b, .novedad small { display: block; line-height: 1.3; }
 .novedad small { font-size: .8rem; color: var(--texto-2); }
-.novedad + .lateral-pie { margin-top: 0; }
 
 .plegado .lateral { padding-inline: 10px; }
 .plegado .lateral-cabeza { flex-direction: column; gap: 10px; }
@@ -148,6 +152,19 @@ button.novedad:hover { background: var(--superficie); }
   position: fixed; z-index: 35; transform: translateY(-50%); pointer-events: none;
   padding: 7px 14px; border-radius: 999px;
   background: var(--texto); color: var(--panel); font-weight: 700; font-size: .85rem; white-space: nowrap;
+}
+
+/* En ventanas bajas, el menú se aprieta antes de tener que desplazarse. */
+@media (max-height: 700px) {
+  .lateral { gap: 1px; padding-block: 10px; }
+  .lateral-cabeza { margin-bottom: 6px; }
+  .nav-bloque { gap: 1px; }
+  .nav-enlace { min-height: 36px; padding-block: 5px; }
+  .nav-grupo { padding-block: 4px 0; }
+  .plegado .nav-enlace { height: 38px; min-height: 38px; }
+  .plegado .nav-grupo { margin-block: 4px; }
+  .nav-pie { padding-top: 4px; }
+  .lateral-pie { padding-top: 6px; }
 }
 
 /* En ventanas angostas la barra abierta se pone encima del contenido. */

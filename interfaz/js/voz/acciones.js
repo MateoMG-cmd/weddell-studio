@@ -11,7 +11,7 @@ let descarga = null;
 export const mostrarEnCarpeta = (ruta) => intentar(() => invocar("mostrar_en_carpeta", { ruta }));
 
 // El conversor de MP3 se descarga una sola vez.
-async function tenerConversor() {
+export async function tenerConversor() {
   const conversor = await invocar("mp3_disponible");
   if (conversor.listo) return true;
   if (descarga) return descarga;

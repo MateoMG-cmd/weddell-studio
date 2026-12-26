@@ -7,9 +7,9 @@ use serde::Deserialize;
 
 use super::traducir::Traductor;
 use super::transcribir::{reconocer, srt, Segmento};
-use super::{clonar, resultado, voz, Entorno};
+use super::{clonar, pocket, resultado, voz, Entorno};
 use crate::args;
-use crate::catalogo::Apartado;
+use crate::catalogo::{Apartado, Modelo};
 use crate::medios::{duracion, escribir_wav, ffmpeg, leer_wav, mover, nombre_libre};
 use crate::motores::Temporal;
 use crate::trabajos::{Contexto, ResultadoTrabajo};
@@ -61,13 +61,9 @@ async fn narrar(
     let salidas: Vec<PathBuf> = (0..textos.len())
         .map(|i| carpeta.join(format!("frase{i}.wav")))
         .collect();
-    let elegida = p.voz.as_deref().filter(|v| !v.is_empty());
-    if let Some(sid) = voz::sid(elegida).filter(|_| elegida.is_some()) {
-        narrar_modelo(env, p, textos, &salidas, sid, ctx).await?;
-        return Ok((salidas, false));
-    }
-    if let Some(id) = elegida {
-        let guardada = clonar::leer_voz(&env.rutas, id)?;
+    let elegida = p.voz.as_deref().unwrap_or_default();
+    if voz::es_clonada(elegida) {
+        let guardada = clonar::leer_voz(&env.rutas, elegida)?;
         clonar::narrar(env, p.modelo_id.as_deref(), &guardada, textos, &salidas, &p.idioma, ctx)
             .await?;
         return Ok((salidas, true));
@@ -75,7 +71,20 @@ async fn narrar(
     // Sin voz elegida: la primera voz del modelo. La voz original del video
     // solo se copia cuando el usuario la guarda, con permiso, en Clonar voz.
     let _ = idioma_video;
-    narrar_modelo(env, p, textos, &salidas, 0, ctx).await?;
+    match voz::preparar(env, voz::resolver(env, elegida, &p.idioma), &p.idioma, None)? {
+        voz::DelModelo::Pocket(lista) => {
+            for (i, (texto, salida)) in textos.iter().zip(&salidas).enumerate() {
+                ctx.progreso(
+                    Some(0.5 + 0.35 * i as f32 / textos.len().max(1) as f32),
+                    format!("Narrando frase {} de {}", i + 1, textos.len()),
+                );
+                pocket::narrar(env, &lista, texto, 1.0, salida, ctx, &mut |_, _| {}).await?;
+            }
+        }
+        voz::DelModelo::Supertonic { sid, modelo } => {
+            narrar_modelo(env, p, textos, &salidas, modelo, sid, ctx).await?;
+        }
+    }
     Ok((salidas, false))
 }
 
@@ -84,13 +93,10 @@ async fn narrar_modelo(
     p: &Peticion,
     textos: &[String],
     salidas: &[PathBuf],
+    modelo: &Modelo,
     sid: u32,
     ctx: &Contexto,
 ) -> Resultado<()> {
-    let modelo = env.modelo(Apartado::Voz, None)?;
-    if !modelo.idiomas.contains(&p.idioma) {
-        return Err(Error::nuevo("La voz instalada no habla ese idioma."));
-    }
     let pedido = voz::Pedido {
         modelo: voz::carpeta_modelo(&env.rutas, modelo)?,
         idioma: p.idioma.clone(),
@@ -123,6 +129,10 @@ pub async fn doblar(env: Entorno, p: Peticion, ctx: Contexto) -> Resultado<Resul
     // Se comprueba todo antes de empezar, que esto tarda.
     let oido = env.modelo(Apartado::Transcribir, None)?;
     let programa = env.ffmpeg()?;
+    let elegida = p.voz.as_deref().unwrap_or_default();
+    if !voz::es_clonada(elegida) {
+        voz::preparar(&env, voz::resolver(&env, elegida, &p.idioma), &p.idioma, None)?;
+    }
     let total = duracion(&programa, &p.video).await?;
 
     ctx.progreso(Some(0.05), "Escuchando lo que se dice…");

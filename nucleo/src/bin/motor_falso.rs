@@ -26,6 +26,8 @@ fn main() {
     if tiene(MARCA) {
         // El motor de voz de verdad, para las pruebas con Supertonic.
         servir();
+    } else if args.first().is_some_and(|a| a == "generate") {
+        generar(&args);
     } else if tiene("--voz") {
         voz();
     } else if tiene("--server") {
@@ -159,6 +161,55 @@ fn servidor(args: &[String], clonar: bool) {
     }
 }
 
+/// Como `pocket-tts generate`. Anota cada texto junto a la voz y genera un tono
+/// de 24 000 Hz que dura 0,05 s por letra.
+fn generar(args: &[String]) {
+    let mal = |que: &str| -> ! {
+        eprintln!("motor falso: {que} {args:?}");
+        std::process::exit(3);
+    };
+    if !args.iter().any(|a| a == "--quantize") || std::env::var("HF_HUB_OFFLINE").as_deref() != Ok("1") {
+        mal("sin --quantize o sin HF_HUB_OFFLINE");
+    }
+    let config = std::fs::read_to_string(valor(args, "--config").unwrap()).unwrap();
+    for clave in ["weights_path: ", "tokenizer_path: "] {
+        let ruta = config.lines().find_map(|l| l.trim().strip_prefix(clave));
+        let ruta: String = serde_json::from_str(ruta.unwrap_or_default()).unwrap_or_default();
+        if !Path::new(&ruta).is_file() {
+            mal("la configuración señala un archivo que no está");
+        }
+    }
+    let voz = Path::new(valor(args, "--voice").unwrap());
+    if !voz.is_file() || voz.extension().is_none_or(|e| e != "safetensors") {
+        mal("falta la voz");
+    }
+    let Some(texto) = args.iter().find_map(|a| a.strip_prefix("--text=")) else {
+        mal("sin texto");
+    };
+    let nota = |nombre: &str| {
+        std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(voz.with_file_name(nombre))
+            .unwrap()
+    };
+    writeln!(nota("textos.txt"), "{texto}").unwrap();
+    if texto.contains("REVIENTA") {
+        std::process::exit(1);
+    }
+    if texto.contains("TARDA") {
+        // Da señales de vida hasta que lo matan.
+        for _ in 0..1500 {
+            write!(nota("latido.txt"), ".").unwrap();
+            std::thread::sleep(std::time::Duration::from_millis(20));
+        }
+    }
+    let muestras: Vec<f32> = (0..texto.chars().count() * 1200)
+        .map(|i| 0.3 * (std::f32::consts::TAU * 200.0 * i as f32 / 24_000.0).sin())
+        .collect();
+    escribir_wav(Path::new(valor(args, "--output-path").unwrap()), &muestras, 24_000).unwrap();
+}
+
 fn voz() {
     for linea in std::io::stdin().lock().lines() {
         let Ok(linea) = linea else { break };
@@ -166,6 +217,10 @@ fn voz() {
         for grupo in p["grupos"].as_array().unwrap() {
             if grupo["partes"].to_string().contains("REVIENTA") {
                 std::process::exit(1);
+            }
+            // Da tiempo a cancelar a mitad.
+            if grupo["partes"].to_string().contains("TARDA") {
+                std::thread::sleep(std::time::Duration::from_secs(30));
             }
             println!(r#"{{"progreso":0,"total":1}}"#);
             let salida = grupo["salida"].as_str().unwrap();

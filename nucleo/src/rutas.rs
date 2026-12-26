@@ -6,7 +6,8 @@ use crate::catalogo::{Aceleracion, Archivo};
 use crate::Resultado;
 
 /// Subcarpetas de `salidas/`.
-pub const SALIDAS: [&str; 5] = ["voz", "transcripciones", "doblajes", "imagenes", "videos"];
+pub const SALIDAS: [&str; 6] =
+    ["voz", "transcripciones", "doblajes", "imagenes", "videos", "proyectos"];
 
 #[derive(Debug, Clone)]
 pub struct Rutas {
@@ -60,6 +61,10 @@ impl Rutas {
     pub fn voces(&self) -> PathBuf {
         self.base.join("voces")
     }
+    /// Los textos largos, con sus párrafos y audios (ver `proyectos.rs`).
+    pub fn proyectos(&self) -> PathBuf {
+        self.base.join("proyectos")
+    }
     pub fn salidas(&self) -> PathBuf {
         self.base.join("salidas")
     }
@@ -79,13 +84,21 @@ impl Rutas {
 
     /// Crea las carpetas que falten.
     pub fn crear(&self) -> Resultado<()> {
-        for carpeta in [self.motores(), self.modelos(), self.voces()] {
+        for carpeta in [self.motores(), self.modelos(), self.voces(), self.proyectos()] {
             std::fs::create_dir_all(carpeta)?;
         }
         for tipo in SALIDAS {
             std::fs::create_dir_all(self.salida(tipo))?;
         }
         Ok(())
+    }
+}
+
+/// Sin el `\\?\` de Windows, que la interfaz y el Explorador no entienden.
+pub(crate) fn sin_prefijo(ruta: PathBuf) -> PathBuf {
+    match ruta.to_str().and_then(|t| t.strip_prefix(r"\\?\")) {
+        Some(t) => PathBuf::from(t),
+        None => ruta,
     }
 }
 

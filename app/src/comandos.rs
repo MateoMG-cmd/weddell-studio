@@ -15,10 +15,13 @@ use weddell_nucleo::equipo::{self, Equipo};
 use weddell_nucleo::historial;
 use weddell_nucleo::novedades::{self, Novedad};
 use weddell_nucleo::propias::{self, Hf, Propuesta, RepoHf};
+use weddell_nucleo::proyectos::{self as largos, CambioParrafo, Proyecto};
 use weddell_nucleo::recomendador::{self, Evaluacion};
 use weddell_nucleo::rutas::Rutas;
 use weddell_nucleo::tareas::muestra::{self, PeticionMuestra};
-use weddell_nucleo::tareas::{clonar, doblar, imagen, transcribir as texto, video, voz, Entorno};
+use weddell_nucleo::tareas::{
+    clonar, doblar, imagen, pocket, proyecto, transcribir as texto, video, voz, Entorno,
+};
 use weddell_nucleo::trabajos::{Contexto, ResultadoTrabajo, TipoTrabajo, Trabajo, Trabajos};
 
 type Respuesta<T> = Result<T, String>;
@@ -278,14 +281,17 @@ where
 #[tauri::command]
 pub fn hablar(estado: State<'_, Estado>, peticion: voz::Peticion) -> Respuesta<String> {
     voz::revisar_texto(&peticion.texto).map_err(error)?;
-    let clonada = peticion.voz.as_deref().is_some_and(|v| voz::sid(Some(v)).is_none());
+    let elegida = peticion.voz.as_deref().unwrap_or_default();
+    let clonada = largos::es_clonada(elegida);
     let tipo = if clonada {
         TipoTrabajo::Clonar
     } else {
         TipoTrabajo::Voz
     };
     let nombre = titulo("Voz", &peticion.texto);
-    let modelo = peticion.modelo_id.clone();
+    // En las voces de Pocket el modelo pedido no cuenta.
+    let pocket = elegida.starts_with(pocket::PREFIJO_ID);
+    let modelo = peticion.modelo_id.clone().filter(|_| !pocket);
     Ok(encolar(&estado, tipo, nombre, modelo, move |env, ctx| {
         voz::hablar(env, peticion, ctx)
     }))
@@ -375,6 +381,97 @@ pub async fn muestra_voz(
 ) -> Respuesta<PathBuf> {
     let env = estado.entorno();
     muestra::muestra(&env, peticion).await.map_err(error)
+}
+
+// ---------- proyectos ----------
+
+#[tauri::command(async)]
+pub fn proyectos(estado: State<'_, Estado>) -> Respuesta<Vec<largos::Resumen>> {
+    largos::listar(&estado.rutas).map_err(error)
+}
+
+#[tauri::command(async)]
+pub fn crear_proyecto(
+    estado: State<'_, Estado>,
+    nombre: String,
+    idioma: String,
+    voz: String,
+    velocidad: Option<f32>,
+    texto: String,
+) -> Respuesta<Proyecto> {
+    let nuevo = largos::Nuevo {
+        nombre,
+        idioma,
+        voz,
+        velocidad,
+        texto,
+    };
+    largos::crear(&estado.rutas, nuevo).map_err(error)
+}
+
+#[tauri::command(async)]
+pub fn abrir_proyecto(estado: State<'_, Estado>, id: String) -> Respuesta<Proyecto> {
+    largos::abrir(&estado.rutas, &id).map_err(error)
+}
+
+#[tauri::command(async)]
+pub fn guardar_proyecto(
+    estado: State<'_, Estado>,
+    id: String,
+    nombre: String,
+    idioma: String,
+    pausa: f64,
+    parrafos: Vec<CambioParrafo>,
+) -> Respuesta<Proyecto> {
+    let cambios = largos::Cambios {
+        id,
+        nombre,
+        idioma,
+        pausa,
+        parrafos,
+    };
+    largos::guardar(&estado.rutas, cambios).map_err(error)
+}
+
+#[tauri::command(async)]
+pub fn borrar_proyecto(estado: State<'_, Estado>, id: String) -> Respuesta<()> {
+    largos::borrar(&estado.rutas, &id).map_err(error)
+}
+
+#[tauri::command(async)]
+pub fn leer_texto(ruta: PathBuf) -> Respuesta<largos::TextoLeido> {
+    largos::leer_texto(&ruta).map_err(error)
+}
+
+/// Reserva el proyecto y devuelve su nombre, que es el título del trabajo.
+fn reservar(estado: &Estado, id: &str) -> Respuesta<(largos::Ocupado, String)> {
+    let ocupado = largos::ocupar(&estado.rutas, id).map_err(error)?;
+    let nombre = largos::leer(&estado.rutas, id).map_err(error)?.nombre;
+    Ok((ocupado, nombre))
+}
+
+#[tauri::command(async)]
+pub fn generar_proyecto(
+    estado: State<'_, Estado>,
+    id: String,
+    parrafos: Option<Vec<String>>,
+) -> Respuesta<String> {
+    let (ocupado, nombre) = reservar(&estado, &id)?;
+    Ok(encolar(&estado, TipoTrabajo::Proyecto, nombre, None, move |env, ctx| {
+        proyecto::generar(env, ocupado, parrafos, ctx)
+    }))
+}
+
+#[tauri::command(async)]
+pub fn exportar_proyecto(
+    estado: State<'_, Estado>,
+    id: String,
+    formato: String,
+) -> Respuesta<String> {
+    let (ocupado, nombre) = reservar(&estado, &id)?;
+    Ok(encolar(&estado, TipoTrabajo::Proyecto, nombre, None, move |env, ctx| {
+        proyecto::exportar(env, ocupado, formato, ctx)
+    }))
 }
 
 // ---------- historial y MP3 ----------
@@ -493,7 +590,11 @@ pub fn abrir_enlace(app: tauri::AppHandle, url: String) -> Respuesta<()> {
 
 #[tauri::command]
 pub fn ajustes(estado: State<'_, Estado>) -> Ajustes {
-    estado.ajustes().clone()
+    let mut ajustes = estado.ajustes().clone();
+    if !ajustes.voces_favoritas.is_empty() {
+        clonar::quitar_perdidas(&estado.entorno(), &mut ajustes.voces_favoritas);
+    }
+    ajustes
 }
 
 #[tauri::command]
